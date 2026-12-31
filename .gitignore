@@ -1,0 +1,61 @@
+# Build outputs
+build/
+dist/
+out/
+*.o
+*.obj
+*.a
+*.so
+*.sprx
+*.prx
+*.elf
+*.bin
+*.spv
+*.d
+*.dep
+SHA256SUMS.txt
+
+# Temporary files
+*.tmp
+*.bak
+*.orig
+
+# Host tests
+tests/bin/
+*.asan
+*.ubsan
+*.gcda
+*.gcno
+*.gcov
+
+# Proprietary binaries and model packs
+*.dll
+*.exe
+*.pdb
+*.ngp
+
+# Console logs and reports
+*.log
+ps5-*.txt
+ps5-*.bin
+report*.zip
+report*.json
+report*.txt
+captures/
+
+# Credentials and sensitive files
+.env
+.env.*
+*.pem
+*.key
+
+# Editor and operating system
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
+__pycache__/
+*.pyc
+.pytest_cache/
