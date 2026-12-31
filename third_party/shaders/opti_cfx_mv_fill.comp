@@ -1,0 +1,86 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CrimsonFX 11: MOTION. Metodo do ps5-mvfg / FGNG (Sword e colaboradores, GPL-3.0), reescrito para o Crimson Desert.
+// Referencia: https://github.com/Swordpdf/ps5-fgng (shaders/motion) e pbz-fg, de newHeath.
+// Buraco = fundo que B esconde. Procura em 8 direcoes o primeiro lugar preenchido; vale o fundo (o mais perto entre os
+// claramente mais longe) que o quadro antigo mostra mesmo ali. So le lugares preenchidos, que ninguem escreve aqui.
+#include "cfx_mv.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0, std430) readonly buffer P { uint d[]; } prev;
+layout(set = 0, binding = 1, std430) readonly buffer K { uint k[]; } keys;
+layout(set = 0, binding = 2, std430) buffer F { uint f[]; } field;
+const int OFFS[15] = int[15](1, 2, 3, 4, 6, 8, 11, 16, 22, 32, 45, 64, 90, 128, 180);
+void main() {
+    ivec2 n = rsize(), o = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(o, n))) return;
+    uint at = cell(o, n);
+    if (keys.k[at] != 0u) return;
+    // fresta de 1 ou 2 pontos dentro de uma superficie: os dois lados opostos estao preenchidos e na mesma distancia
+    for (int a = 0; a < 4; a++) {
+        ivec2 e = a == 0 ? ivec2(1, 0) : a == 1 ? ivec2(0, 1) : a == 2 ? ivec2(1, 1) : ivec2(1, -1);
+        ivec2 u = clamp(o - e, ivec2(0), n - 1), v = clamp(o + e, ivec2(0), n - 1);
+        uint  iu = cell(u, n), iv = cell(v, n);
+        if (keys.k[iv] == 0u) iv = cell(clamp(o + e * 2, ivec2(0), n - 1), n);
+        else if (keys.k[iu] == 0u) iu = cell(clamp(o - e * 2, ivec2(0), n - 1), n);
+        if (keys.k[iu] == 0u || keys.k[iv] == 0u) continue;
+        float zu = metres(uintBitsToFloat(field.f[iu * 2u + 1u])), zv = metres(uintBitsToFloat(field.f[iv * 2u + 1u]));
+        if (max(zu, zv) < min(zu, zv) * 1.15 + 0.2) {
+            field.f[at * 2u] = field.f[iu * 2u];
+            field.f[at * 2u + 1u] = field.f[iu * 2u + 1u];
+            return;
+        }
+    }
+    uint  hm[8];
+    float hz[8];
+    float hd[8];
+    int   hr[8];
+    float zmin = 1e30;
+    int   c = 0;
+    for (int k = 0; k < 8; k++) {
+        ivec2 dir = ivec2(k == 0 || k == 4 || k == 5 ? 1 : (k == 1 || k == 6 || k == 7 ? -1 : 0),
+                          k == 2 || k == 4 || k == 6 ? 1 : (k == 3 || k == 5 || k == 7 ? -1 : 0));
+        for (int s = 0; s < 15; s++) {
+            ivec2 q = o + dir * OFFS[s];
+            if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, n))) break;
+            uint i = cell(q, n);
+            if (keys.k[i] != 0u) {
+                hm[c] = field.f[i * 2u];
+                hd[c] = uintBitsToFloat(field.f[i * 2u + 1u]);
+                hz[c] = metres(hd[c]);
+                hr[c] = OFFS[s];
+                zmin = min(zmin, hz[c]);
+                c++;
+                break;
+            }
+        }
+    }
+    uint  bm = 0u;
+    float bd = 0.0, best = 1e30;
+    for (int i = 0; i < c; i++) {
+        vec2  m  = unpackHalf2x16(hm[i]);
+        ivec2 ra = clamp(ivec2(vec2(o) + 0.5 + pc.t * m), ivec2(0), n - 1);
+        float zA = metres(uintBitsToFloat(prev.d[cell(ra, n) * 2u + 1u]));
+        bool  seen = zA > hz[i] * 0.97 - 0.05 && zA < hz[i] * 1.3 + 1.0;
+        bool  far_ = hz[i] > zmin * 1.15 + 0.2;
+        // ordem: visto e fundo, visto, fundo, resto; dentro de cada um, o fundo mais perto ou a borda mais proxima
+        float sc = (seen ? 0.0 : 1e6) + (far_ ? 0.0 : 5e5) + (far_ ? min(hz[i], 2e5) : float(hr[i]));
+        if (sc < best) { best = sc; bm = hm[i]; bd = hd[i]; }
+    }
+    // nenhum vizinho serve no quadro antigo: procura mais longe o fundo mais distante que aparece mesmo ali
+    if (best >= 1e6) {
+        float fz = -1.0;
+        for (int k = 0; k < 16; k++) {
+            int   r = 12 << (k >> 2);
+            ivec2 q = clamp(o + ivec2((k & 3) == 0 ? r : ((k & 3) == 1 ? -r : 0), (k & 3) == 2 ? r : ((k & 3) == 3 ? -r : 0)), ivec2(0), n - 1);
+            uint  i = cell(q, n);
+            if (keys.k[i] == 0u) continue;
+            float d = uintBitsToFloat(field.f[i * 2u + 1u]), z = metres(d);
+            ivec2 ra = clamp(ivec2(vec2(o) + 0.5 + pc.t * unpackHalf2x16(field.f[i * 2u])), ivec2(0), n - 1);
+            float zA = metres(uintBitsToFloat(prev.d[cell(ra, n) * 2u + 1u]));
+            if (z > fz && zA > z * 0.97 - 0.05 && zA < z * 1.3 + 1.0) { fz = z; bm = field.f[i * 2u]; bd = d; }
+        }
+    }
+    field.f[at * 2u] = bm;
+    field.f[at * 2u + 1u] = floatBitsToUint(bd);
+}

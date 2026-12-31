@@ -1,0 +1,43 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_samplerless_texture_functions : require
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CrimsonFX 11: MOTION. Metodo do ps5-mvfg / FGNG (Sword e colaboradores, GPL-3.0), reescrito para o Crimson Desert.
+// Referencia: https://github.com/Swordpdf/ps5-fgng (shaders/motion) e pbz-fg, de newHeath.
+// O retrato anterior passa a ser o antigo; o novo e lido do jogo, com o vetor do vizinho mais perto (3x3) para o espalhamento.
+#include "cfx_mv.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform texture2D t_mv;
+layout(set = 0, binding = 1) uniform texture2D t_depth;
+layout(set = 0, binding = 2, std430) buffer S { uint d[]; } snap;
+layout(set = 0, binding = 3, std430) writeonly buffer P { uint d[]; } prev;
+layout(set = 0, binding = 4, std430) writeonly buffer D { uint d[]; } dil;
+layout(set = 0, binding = 5, std430) writeonly buffer K { uint k[]; } keys;
+
+uint motion_at(ivec2 q) {
+    vec2 m = texelFetch(t_mv, q, 0).rg * vec2(pc.sx, pc.sy);
+    bool ok = all(lessThan(abs(m), vec2(1200.0)));   // NaN, infinito e a marca de "sem vetor" viram parado
+    return packHalf2x16(ok ? m : vec2(0.0));
+}
+void main() {
+    ivec2 n = rsize(), p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, n))) return;
+    uint  i = cell(p, n) * 2u;
+    prev.d[i] = snap.d[i];
+    prev.d[i + 1u] = snap.d[i + 1u];
+    float bd = -1.0, dc = 0.0;
+    ivec2 bq = p;
+    for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++) {
+            ivec2 q = clamp(p + ivec2(x, y), ivec2(0), n - 1);
+            float d = texelFetch(t_depth, q, 0).r;
+            d = (d >= 0.0 && d <= 1.0) ? d : 0.0;
+            if (x == 0 && y == 0) dc = d;
+            if (d > bd) { bd = d; bq = q; }
+        }
+    snap.d[i] = motion_at(p);
+    snap.d[i + 1u] = floatBitsToUint(dc);
+    dil.d[i] = motion_at(bq);
+    dil.d[i + 1u] = floatBitsToUint(bd);
+    keys.k[i >> 1] = 0u;
+}

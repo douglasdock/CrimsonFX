@@ -369,12 +369,16 @@ void main() {
                 vec2  m0   = best;
                 float c    = mv_cost(best, po, out_hi);
                 best_c     = c;
-                if (c > 0.25 * hs) {
+                if (c > 0.15 * hs) {
                     vec2 half_uv = m0 / out_sz;
-                    { vec2 m = mv_fwd_uv * out_sz; float k = mv_cost(m, po, out_hi) + 0.12 * hs; if (k < best_c) { best_c = k; best = m; } }
-                    { vec2 m = sample_fwd_bilinear(uv - half_uv * (1.0 - pc.t), fwd_sz, fwd_hi).rg * mv_scale * (out_sz / fwd_sz); float k = mv_cost(m, po, out_hi) + 0.12 * hs; if (k < best_c) { best_c = k; best = m; } }
-                    { vec2 m = -sample_bwd_bilinear(uv + half_uv * pc.t, bwd_sz, bwd_hi).rg * mv_scale * (out_sz / bwd_sz); float k = mv_cost(m, po, out_hi) + 0.12 * hs; if (k < best_c) { best_c = k; best = m; } }
-                    { vec2 m = sample_fwd_bilinear(clamp(uv, vec2(0.14, 0.10), vec2(0.86, 0.90)), fwd_sz, fwd_hi).rg * mv_scale * (out_sz / fwd_sz); float k = mv_cost(m, po, out_hi) + 0.12 * hs; if (k < best_c) { best_c = k; best = m; } }
+                    { vec2 m = mv_fwd_uv * out_sz; float k = mv_cost(m, po, out_hi) + 0.06 * hs; if (k < best_c) { best_c = k; best = m; } }
+                    { vec2 m = sample_fwd_bilinear(uv - half_uv * (1.0 - pc.t), fwd_sz, fwd_hi).rg * mv_scale * (out_sz / fwd_sz); float k = mv_cost(m, po, out_hi) + 0.06 * hs; if (k < best_c) { best_c = k; best = m; } }
+                    { vec2 m = -sample_bwd_bilinear(uv + half_uv * pc.t, bwd_sz, bwd_hi).rg * mv_scale * (out_sz / bwd_sz); float k = mv_cost(m, po, out_hi) + 0.06 * hs; if (k < best_c) { best_c = k; best = m; } }
+                    { vec2 m = sample_fwd_bilinear(clamp(uv, vec2(0.14, 0.10), vec2(0.86, 0.90)), fwd_sz, fwd_hi).rg * mv_scale * (out_sz / fwd_sz); float k = mv_cost(m, po, out_hi) + 0.06 * hs; if (k < best_c) { best_c = k; best = m; } }
+                    { vec2 m = sample_fwd_bilinear(uv + vec2(0.03, 0.0), fwd_sz, fwd_hi).rg * mv_scale * (out_sz / fwd_sz); float k = mv_cost(m, po, out_hi) + 0.06 * hs; if (k < best_c) { best_c = k; best = m; } }
+                    { vec2 m = sample_fwd_bilinear(uv - vec2(0.03, 0.0), fwd_sz, fwd_hi).rg * mv_scale * (out_sz / fwd_sz); float k = mv_cost(m, po, out_hi) + 0.06 * hs; if (k < best_c) { best_c = k; best = m; } }
+                    { vec2 m = sample_fwd_bilinear(uv + vec2(0.0, 0.0533), fwd_sz, fwd_hi).rg * mv_scale * (out_sz / fwd_sz); float k = mv_cost(m, po, out_hi) + 0.06 * hs; if (k < best_c) { best_c = k; best = m; } }
+                    { vec2 m = sample_fwd_bilinear(uv - vec2(0.0, 0.0533), fwd_sz, fwd_hi).rg * mv_scale * (out_sz / fwd_sz); float k = mv_cost(m, po, out_hi) + 0.06 * hs; if (k < best_c) { best_c = k; best = m; } }
                     
                 }
                 mv_uv = best / out_sz;
@@ -464,6 +468,13 @@ void main() {
 
                 // Guard B apply: reject warped endpoints landing on static HUD
                 if (do_hud_b) {
+                    // Os dois lados caem em desenho parado (barra de vida, texto): nao espalhar a cor dele sobre a cena.
+                    if (all(bvec4(static_a, static_b, l1_rgb(c_a - texelFetch(t_frame_a, o, 0).rgb) > 0.30 * hs, l1_rgb(c_b - texelFetch(t_frame_b, o, 0).rgb) > 0.30 * hs))) {
+                        vis_a = false;
+                        vis_b = false;
+                        in_a  = false;
+                        in_b  = false;
+                    }
                     bool both_disagree = all(bvec3(vis_a, vis_b, l1_warp > 0.04 * hs));
                     bool only_a_diff   = all(bvec3(vis_a, !vis_b, l1_rgb(c_a - px_near) > 0.08 * hs));
                     bool only_b_diff   = all(bvec3(!vis_a, vis_b, l1_rgb(c_b - px_near) > 0.08 * hs));

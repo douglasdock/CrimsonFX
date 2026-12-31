@@ -1,0 +1,160 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_samplerless_texture_functions : require
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CrimsonFX 11: MOTION. Metodo do ps5-mvfg / FGNG (Sword e colaboradores, GPL-3.0), reescrito para o Crimson Desert.
+// Referencia: https://github.com/Swordpdf/ps5-fgng (shaders/motion) e pbz-fg, de newHeath.
+// O quadro do meio: cada lado (antigo A, novo B) so entra onde mostra mesmo aquele ponto.
+#include "cfx_mv.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform texture2D t_a;
+layout(set = 0, binding = 1) uniform texture2D t_b;
+layout(set = 0, binding = 2, std430) readonly buffer S { uint d[]; } snap;
+layout(set = 0, binding = 3, std430) readonly buffer P { uint d[]; } prev;
+layout(set = 0, binding = 4, std430) readonly buffer K { uint k[]; } keys;
+layout(set = 0, binding = 5, std430) readonly buffer F { uint f[]; } field;
+layout(set = 0, binding = 6, std430) readonly buffer H { uint h[]; } hud;
+layout(set = 0, binding = 7, rgba16f) uniform writeonly image2D dst;
+float mx3(vec3 v) { v = abs(v); return max(v.x, max(v.y, v.z)); }
+// entre o vizinho mais perto e a media dos 4: guarda o detalhe fino
+void where(vec2 q, out ivec2 i, out vec2 f) {
+    vec2 b = floor(q - 0.5);
+    f = q - 0.5 - b;
+    f = f * f * (3.0 - 2.0 * f);
+    f = f * f * (3.0 - 2.0 * f);
+    i = ivec2(b);
+}
+vec3 read_a(vec2 q, ivec2 hi) {
+    ivec2 i; vec2 f;
+    where(q, i, f);
+    ivec2 a = clamp(i, ivec2(0), hi), b = clamp(i + 1, ivec2(0), hi);
+    return mix(mix(texelFetch(t_a, a, 0).rgb, texelFetch(t_a, ivec2(b.x, a.y), 0).rgb, f.x),
+               mix(texelFetch(t_a, ivec2(a.x, b.y), 0).rgb, texelFetch(t_a, b, 0).rgb, f.x), f.y);
+}
+vec3 read_b(vec2 q, ivec2 hi) {
+    ivec2 i; vec2 f;
+    where(q, i, f);
+    ivec2 a = clamp(i, ivec2(0), hi), b = clamp(i + 1, ivec2(0), hi);
+    return mix(mix(texelFetch(t_b, a, 0).rgb, texelFetch(t_b, ivec2(b.x, a.y), 0).rgb, f.x),
+               mix(texelFetch(t_b, ivec2(a.x, b.y), 0).rgb, texelFetch(t_b, b, 0).rgb, f.x), f.y);
+}
+// texto, mapa ou barra neste ponto ou encostado nele (as bordas do desenho se misturam com a cena)
+bool drawn(ivec2 q, ivec2 D) {
+    ivec2 hi = D - 1;
+    q = clamp(q, ivec2(0), hi);
+    uint c = hud.h[cell(q, D)];
+    c = max(c, hud.h[cell(min(q + ivec2(1, 0), hi), D)]);
+    c = max(c, hud.h[cell(max(q - ivec2(1, 0), ivec2(0)), D)]);
+    c = max(c, hud.h[cell(min(q + ivec2(0, 1), hi), D)]);
+    c = max(c, hud.h[cell(max(q - ivec2(0, 1), ivec2(0)), D)]);
+    if (c >= 3u) return true;
+    // miolo de um desenho: marcado dos dois lados
+    for (int k = 6; k <= 18; k += 6) {
+        ivec2 x = ivec2(k, 0), y = ivec2(0, k);
+        if (min(hud.h[cell(min(q + x, hi), D)], hud.h[cell(max(q - x, ivec2(0)), D)]) >= 3u ||
+            min(hud.h[cell(min(q + y, hi), D)], hud.h[cell(max(q - y, ivec2(0)), D)]) >= 3u) return true;
+    }
+    return false;
+}
+// area lisa e parada (ceu): ali uma folha que passa tem de aparecer; em texto, nao
+bool plain(ivec2 q, ivec2 D) {
+    ivec2 hi = D - 1;
+    uint c = min(hud.h[cell(min(q + ivec2(10, 0), hi), D)], hud.h[cell(max(q - ivec2(10, 0), ivec2(0)), D)]);
+    c = min(c, min(hud.h[cell(min(q + ivec2(0, 10), hi), D)], hud.h[cell(max(q - ivec2(0, 10), ivec2(0)), D)]));
+    return c >= 3u;
+}
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy), D = ivec2(int(pc.out_wh & 0xFFFFu), int(pc.out_wh >> 16u)), n = rsize();
+    if (any(greaterThanEqual(p, D))) return;
+    vec2  size = vec2(D), k = size / vec2(n), c = vec2(p) + 0.5;
+    float hs = (pc.flags & 8u) != 0u ? 0.80 : 1.0, t = pc.t;
+    uint  at = cell(clamp(ivec2(c / k), ivec2(0), n - 1), n);
+    bool  hole = keys.k[at] == 0u;
+    vec2  mr = unpackHalf2x16(field.f[at * 2u]), m = mr * k;
+    float zP = metres(uintBitsToFloat(field.f[at * 2u + 1u]));
+    vec2  qA = c + t * m, qB = c - (1.0 - t) * m;
+    float cov = 0.0;                                 // quanto da coisa da frente cobre este ponto da borda
+    vec2  qr = qB;
+    if (!hole) {
+        // anel em volta de algo perto: o vetor e o dele, mas o que aparece ali em B e o fundo. Vale o vetor do fundo
+        uint  ib = cell(clamp(ivec2(qB / k), ivec2(0), n - 1), n) * 2u;
+        float zb = metres(uintBitsToFloat(snap.d[ib + 1u]));
+        if (zb > zP * 1.15 + 0.2) {
+            vec2  m2 = unpackHalf2x16(snap.d[ib]);
+            uint  i2 = cell(clamp(ivec2((c - (1.0 - t) * m2 * k) / k), ivec2(0), n - 1), n) * 2u;
+            float z2 = metres(uintBitsToFloat(snap.d[i2 + 1u]));
+            vec2  g = qB / k - 0.5, h = fract(g);
+            ivec2 g0 = ivec2(floor(g));
+            float lim = zP * 1.15 + 0.2;
+            for (int j = 0; j < 4; j++) {
+                ivec2 e = ivec2(j & 1, j >> 1);
+                float ze = metres(uintBitsToFloat(snap.d[cell(clamp(g0 + e, ivec2(0), n - 1), n) * 2u + 1u]));
+                if (ze <= lim) cov += (e.x == 1 ? h.x : 1.0 - h.x) * (e.y == 1 ? h.y : 1.0 - h.y);
+            }
+            mr = m2; m = m2 * k; zP = zb;
+            qA = c + t * m; qB = c - (1.0 - t) * m;
+            hole = z2 < zb * 0.85 - 0.2;             // com o vetor do fundo, B mostra o que esta na frente: so A serve
+        }
+    }
+    bool  inA = all(greaterThanEqual(qA, vec2(0.0))) && all(lessThan(qA, size));
+    float tol = hole ? 0.0 : 4.0;
+    bool  inB = all(greaterThanEqual(qB, vec2(-tol))) && all(lessThan(qB, size + tol));
+    float lm = length(mr);
+    bool  visA = inA, visB = inB && !hole;
+    ivec2 ra = clamp(ivec2(qA / k), ivec2(0), n - 1), rb = clamp(ivec2(qB / k), ivec2(0), n - 1);
+    float dA = uintBitsToFloat(prev.d[cell(ra, n) * 2u + 1u]), dB = uintBitsToFloat(snap.d[cell(rb, n) * 2u + 1u]);
+    if (visA) {
+        float zA = metres(dA), dn = dA;
+        dn = max(dn, uintBitsToFloat(prev.d[cell(min(ra + ivec2(1, 0), n - 1), n) * 2u + 1u]));
+        dn = max(dn, uintBitsToFloat(prev.d[cell(max(ra - ivec2(1, 0), ivec2(0)), n) * 2u + 1u]));
+        dn = max(dn, uintBitsToFloat(prev.d[cell(min(ra + ivec2(0, 1), n - 1), n) * 2u + 1u]));
+        dn = max(dn, uintBitsToFloat(prev.d[cell(max(ra - ivec2(0, 1), ivec2(0)), n) * 2u + 1u]));
+        visA = zA > zP * 0.97 - 0.05 && zA < zP * 1.3 + 1.0 && metres(dn) > zP * 0.90 - 0.05;
+        visA = visA && distance(unpackHalf2x16(prev.d[cell(ra, n) * 2u]), mr) <= max(4.0, 0.45 * lm);
+    }
+    if (visB && lm > 2.0)
+        visB = distance(unpackHalf2x16(snap.d[cell(rb, n) * 2u]), mr) <= 0.25 * lm + 3.0;
+    vec3 a0 = texelFetch(t_a, p, 0).rgb, b0 = texelFetch(t_b, p, 0).rgb, nr = t < 0.5 ? a0 : b0;
+    vec3 cA = read_a(qA, D - 1), cB = read_b(qB, D - 1);
+    float dw = mx3(cA - cB), du = mx3(a0 - b0);
+    bool  moving = length(m) > 1.5, hold = false;
+    // minimapa (canto de baixo, a esquerda; medido em 3840x2160): os icones giram com a camera e nao tem vetor
+    float K = size.y / 2160.0;
+    vec2  mc = vec2(342.0, 1814.0) * K;
+    float rm = distance(c, mc) / K;
+    if (distance(qA, mc) < 330.0 * K) visA = false;
+    if (distance(qB, mc) < 330.0 * K) visB = false;
+    bool  map = rm < 330.0 || (rm < 450.0 && (dw > 0.08 * hs || max(mx3(cA - nr), mx3(cB - nr)) > 0.16 * hs));
+    // algo mais perto so passa por cima deste lugar entre os dois quadros: o lugar nao serve de referencia
+    float zh = min(metres(uintBitsToFloat(snap.d[at * 2u + 1u])), metres(uintBitsToFloat(prev.d[at * 2u + 1u])));
+    bool  passing = !hole && zP * 1.25 < zh;
+    if (moving) {
+        bool sA = inA && drawn(ivec2(qA), D), sB = inB && drawn(ivec2(qB), D);
+        if (sA && mx3(cA - nr) > 0.03 * hs) visA = false;
+        if (sB && mx3(cB - nr) > 0.03 * hs) visB = false;
+        hold = (max(mx3(cA - nr), mx3(cB - nr)) > 0.03 * hs && drawn(p, D) && !(passing && plain(p, D))) || ((sA || sB) && !visA && !visB);
+    }
+    vec3 o;
+    if (hold || map) o = nr;
+    else if (visA && visB) {
+        // Misturar os dois lados quando diferem da imagem dupla (fantasma): so mistura quando sao quase iguais.
+        float w = clamp((dw / hs - 0.010) / (0.035 - 0.010), 0.0, 1.0);
+        o = mix(mix(cA, cB, t), t < 0.5 ? cA : cB, w);
+        if (moving && !passing && dw > 0.098 * hs && du < 0.094 * hs) {
+            // sombra e reflexo: o vetor do chao nao e o deles
+            vec3  mid = mix(a0, b0, t);
+            float eA = mx3(cA - mid), eB = mx3(cB - mid);
+            if (dw > max(0.098, 0.75 * du / hs + clamp(0.002 * length(m) - 0.024, 0.0, 0.118)) * hs && min(eA, eB) > 0.4 * max(eA, eB)) o = nr;
+            else if (min(eA, eB) < 0.4 * max(eA, eB)) o = eA < eB ? cA : cB;
+        }
+    }
+    else if (visA) o = cA;
+    else if (visB) o = cB;
+    else {
+        // nenhum lado mostra este ponto: a amostra seria um pedaco do que esta na frente. Fica o quadro que mostra o fundo aqui
+        float da = uintBitsToFloat(prev.d[at * 2u + 1u]), db = uintBitsToFloat(snap.d[at * 2u + 1u]);
+        o = da <= db ? a0 : b0;
+    }
+    if (cov > 0.0 && !hold && !map) o = mix(o, read_b(qr, D - 1), min(cov * 1.6, 1.0));
+    imageStore(dst, p, vec4(o, 1.0));
+}

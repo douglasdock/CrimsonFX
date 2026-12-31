@@ -1,0 +1,58 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#extension GL_EXT_samplerless_texture_functions : require
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CrimsonFX 12: acha textos, mapa, barras e avisos. Sao iguais no mesmo lugar nos dois quadros e o movimento da cena nao
+// os explica: assim valem na hora. Sem essa prova (fundo liso), valem depois de 3 quadros. O miolo que muda (estamina)
+// perde a marca aos poucos.
+#include "cfx_mv.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform texture2D t_a;
+layout(set = 0, binding = 1) uniform texture2D t_b;
+layout(set = 0, binding = 2, std430) readonly buffer S { uint d[]; } snap;
+layout(set = 0, binding = 3, std430) readonly buffer P { uint d[]; } prev;
+layout(set = 0, binding = 4, std430) buffer H { uint h[]; } hud;
+float mx3(vec3 v) { v = abs(v); return max(v.x, max(v.y, v.z)); }
+vec2 motion(ivec2 r, ivec2 n) { return unpackHalf2x16(snap.d[cell(clamp(r, ivec2(0), n - 1), n) * 2u]); }
+bool far(vec2 m) { return max(abs(m.x), abs(m.y)) > 1.0; }
+float depth(ivec2 r, ivec2 n) { return metres(uintBitsToFloat(prev.d[cell(clamp(r, ivec2(0), n - 1), n) * 2u + 1u])); }
+int near_still(ivec2 q, ivec2 hi, float e) {
+    q = clamp(q, ivec2(0), hi);
+    return mx3(texelFetch(t_a, q, 0).rgb - texelFetch(t_b, q, 0).rgb) < e ? 1 : 0;
+}
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy), D = ivec2(int(pc.out_wh & 0xFFFFu), int(pc.out_wh >> 16u)), n = rsize();
+    if (any(greaterThanEqual(p, D))) return;
+    ivec2 hi = D - 1, r = clamp(ivec2((vec2(p) + 0.5) * vec2(n) / vec2(D)), ivec2(0), n - 1);
+    vec2  m = motion(r, n);
+    float hs = (pc.flags & 8u) != 0u ? 0.80 : 1.0;
+    vec3  b = texelFetch(t_b, p, 0).rgb;
+    float d = mx3(texelFetch(t_a, p, 0).rgb - b);
+    uint  i = cell(p, D), c = min(hud.h[i], 15u);
+    // em volta de algo parado (o personagem) o vetor pode ser do vizinho: so vale onde tudo em volta anda
+    bool  moving = far(m) && far(motion(r + ivec2(1, 0), n)) && far(motion(r - ivec2(1, 0), n)) &&
+                   far(motion(r + ivec2(0, 1), n)) && far(motion(r - ivec2(0, 1), n));
+    if (d > 0.02 * hs) {
+        c = c > 4u ? c - 4u : 0u;
+    } else if (moving) {
+        // onde este ponto de B estaria em A se fosse da cena
+        ivec2 q = clamp(ivec2(vec2(p) + 0.5 + m * vec2(D) / vec2(n)), ivec2(0), hi);
+        // se algo tapava aquele ponto em A, a diferenca nao prova nada
+        ivec2 ra = clamp(ivec2(vec2(r) + 0.5 + m), ivec2(0), n - 1);
+        float zB = metres(uintBitsToFloat(snap.d[cell(r, n) * 2u + 1u])), zA = metres(uintBitsToFloat(prev.d[cell(ra, n) * 2u + 1u]));
+        float zN = min(min(depth(ra + ivec2(2, 0), n), depth(ra - ivec2(2, 0), n)), min(depth(ra + ivec2(0, 2), n), depth(ra - ivec2(0, 2), n)));
+        bool  seen = zA > zB * 0.90 - 0.05 && zA < zB * 1.3 + 1.0 && zN > zB * 0.85 - 0.05;
+        bool  odd = seen && mx3(texelFetch(t_a, q, 0).rgb - b) > 0.12 * hs;
+        if (odd) {
+            int k = 0;
+            k += near_still(p + ivec2(2, 0), hi, 0.02 * hs) + near_still(p - ivec2(2, 0), hi, 0.02 * hs);
+            k += near_still(p + ivec2(0, 2), hi, 0.02 * hs) + near_still(p - ivec2(0, 2), hi, 0.02 * hs);
+            c = min(c + (k >= 4 ? 5u : 1u), 15u);
+        } else if (d < 0.005 * hs) {
+            c = min(c + 1u, 15u);
+        }
+    } else if (d < 0.005 * hs) {
+        c = max(c, min(c + 1u, 2u));                 // cena parada nao prova nada
+    }
+    hud.h[i] = c;
+}

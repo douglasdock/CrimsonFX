@@ -1,0 +1,23 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CrimsonFX 11: MOTION. Metodo do ps5-mvfg / FGNG (Sword e colaboradores, GPL-3.0), reescrito para o Crimson Desert.
+// Referencia: https://github.com/Swordpdf/ps5-fgng (shaders/motion) e pbz-fg, de newHeath.
+// O movimento do ponto que ganhou cada lugar.
+#include "cfx_mv.glsl"
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0, std430) readonly buffer D { uint d[]; } dil;
+layout(set = 0, binding = 1, std430) readonly buffer K { uint k[]; } keys;
+layout(set = 0, binding = 2, std430) writeonly buffer F { uint f[]; } field;
+void main() {
+    ivec2 n = rsize(), p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, n))) return;
+    uint  i = cell(p, n) * 2u, m = dil.d[i], z = dil.d[i + 1u];
+    ivec2 f = ivec2(floor(vec2(p) + (1.0 - pc.t) * unpackHalf2x16(m)));
+    for (int j = 0; j < 4; j++) {
+        ivec2 q = f + ivec2(j & 1, j >> 1);
+        if (any(lessThan(q, ivec2(0))) || any(greaterThanEqual(q, n))) continue;
+        uint c = cell(q, n);
+        if (keys.k[c] == z + 1u) { field.f[c * 2u] = m; field.f[c * 2u + 1u] = z; }
+    }
+}
