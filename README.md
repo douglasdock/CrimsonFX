@@ -1,71 +1,113 @@
 <p align="center">
-  <img src="docs/img/banner.png" alt="CrimsonFX: 1440p, 4K and frame generation for Crimson Desert on PS5" width="100%">
+  <img src="docs/img/banner.png" alt="CrimsonFX — 1440p, 4K and frame generation for Crimson Desert on PS5" width="100%">
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/badge/Download-CrimsonFX%2007-E2463F" alt="Download"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-7D2129" alt="License"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/Download-CrimsonFX%2007-E2463F" alt="Download CrimsonFX 07"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-7D2129" alt="GPL-3.0-or-later license"></a>
   <a href="https://github.com/HSgod/Prism5"><img src="https://img.shields.io/badge/Based%20on-Prism5-5A1720" alt="Based on Prism5"></a>
-  <a href="README.pt-BR.md"><img src="https://img.shields.io/badge/Leia%20em-Portugu%C3%AAs-2A0B11" alt="Leia em português"></a>
+  <a href="README.pt-BR.md"><img src="https://img.shields.io/badge/Leia%20em-Portugu%C3%AAs-2A0B11" alt="Read in Brazilian Portuguese"></a>
 </p>
 
-Resolution and frame-generation tool made only for **Crimson Desert Enhanced** on jailbroken PlayStation 5 consoles. It is a single `CrimsonFX_07.elf` with a browser page on port `8568`. It is based on **[Prism5](https://github.com/HSgod/Prism5)** by HSgod and focuses on one game, which makes it easier to adjust and test.
+**CrimsonFX** is an experimental graphics enhancement project designed specifically for **Crimson Desert Enhanced** on already-jailbroken PlayStation 5 consoles.
 
-> ❗ **CrimsonFX 07, first public version.** It changes the running game in memory and can crash the console, so save first. Tested only on a **base PS5, firmware 12.40, game version 01.000.568 and a 60 Hz TV**. Unofficial, not affiliated with Pearl Abyss or Sony.
+Based on **[Prism5](https://github.com/HSgod/Prism5)** by HSgod, CrimsonFX focuses on a single game, with tailored resolution controls, frame generation, image refinements and performance monitoring. It is distributed as a single ELF with a dedicated, bilingual web interface.
 
-## Quick start
-
-1. Restart the PS5. Download `CrimsonFX_07.elf` from [Releases](../../releases) and send it with your payload loader, with the game open or closed.
-2. On the same trusted network, open `http://<PS5-IP>:8568`. Keep this port off the public internet.
-3. Choose **1440p** or **4K** and press **Apply** at the bottom of the page.
-4. In the game, set the graphics to **Balanced**, wait 5 seconds, then switch to **Performance**.
-5. Choose a generator and press **Apply**. If no generated frames appear, switch HDR once in the PS5 settings.
-
-**Back to normal:** turn the generator off, turn the resolution off, then switch the graphics mode in the game menu. Do not run CrimsonFX together with Prism5 or another video payload.
+> [!WARNING]
+> **CrimsonFX 07 is the first public alpha.** It modifies the running game in memory and may cause visual artifacts, freezes or console crashes. Save your progress before testing. This is an unofficial community project and is not affiliated with Sony or Pearl Abyss.
 
 ## Features
 
-- **1440p and 4K output:** Performance mode goes from 1080p to `2560x1440` or `3840x2160` with the game's own upscaling. You can switch between them without closing the game.
-- **FSR 3.1 Frame Generation:** included and ready to use at `x2`.
-- **Edge polish:** a new FSR 3.1 pass that checks nearby motion where edges do not match. In simulated camera turns on a PC, it cut the average image error by about half.
-- **Lossless Scaling Frame Generation 4 (LSFG 4):** works with your own `.ngp` file for 1080p, 1440p or 4K. Send it from the page, and CrimsonFX picks the right one by size.
-- **TV metrics:** FPS (real + generated), CPU and SoC temperature, and resolution, in the corner you choose. They need a generator turned on.
-- **Fan target:** from 55 to 85 °C, going back to the console's own setting if it gets too hot.
-- **Safety checks:** unsupported game versions are left alone, generators unlock only in Performance mode, and everything starts off.
-- **Page in English and Portuguese**, with a report you can download.
+| Feature | Description |
+| --- | --- |
+| **Higher-resolution output** | 1440p (2560 × 1440) or 4K (3840 × 2160) output targets in Performance mode, using the game's own upscaling. |
+| **FSR 3.1 Frame Generation** | Built-in 2× frame generation. |
+| **FSR 3.1 Edge Polish** | Experimental motion-aware edge refinement intended to reduce interpolation artifacts during camera movement. |
+| **LSFG 4** | Optional Lossless Scaling Frame Generation using compatible user-provided .ngp packs. |
+| **On-screen metrics (OSD)** | Real and generated FPS, CPU and SoC temperatures, and resolution, with configurable screen position. An active frame generator is required. |
+| **Thermal monitoring** | Temperature readings and an adjustable fan target (55–85 °C), with automatic fallback as described by the project. Automatic console fan control remains the recommended default. |
+| **Compatibility checks** | Game-version checks, frame generation restricted to Performance mode, and features disabled by default. |
+| **Web dashboard** | English and Brazilian Portuguese, with downloadable diagnostic reports. |
 
-## Results on a base PS5
+During synthetic PC tests simulating camera movement, the experimental Edge Polish pass reduced average image error by approximately 50% relative to the original comparison method. This is a preliminary result from a simulated test, not a measured 50% visual improvement during PS5 gameplay.
 
-| Mode | Real + generated FPS |
-|---|---|
-| 4K, no generator | about 45 to 51 |
-| 1440p, no generator | about 51 to 52 |
-| 4K + LSFG 4 | 30 + 30 (average 59.4, lowest 55.8 in one session) |
-| 1440p + FSR 3.1 FG | 30 + 30 |
+<p align="center">
+  <img src="docs/img/page.png" alt="CrimsonFX web interface showing 1440p output and frame generation metrics" width="360">
+</p>
+<p align="center"><em>CrimsonFX web dashboard — resolution, real/generated FPS, temperature and frame-generation controls.</em></p>
 
-These numbers come from one console, before the final build. On a 60 Hz TV, motion looks smoother but the controls still respond like 30 FPS.
+## Compatibility
 
-## LSFG 4 files
+| Component | Tested configuration |
+| --- | --- |
+| Console | Base PS5 |
+| Firmware | 12.40 |
+| Game | Crimson Desert Enhanced |
+| Title ID | PPSA25286 |
+| Game version | 01.000.568 |
+| Display | 4K, 60 Hz TV; SDR and HDR |
 
-Build your file with [Swordpdf's builder](https://swordpdf.github.io/ps5-fgng/builder/) and **your own copy** of Lossless Scaling (tested with 3.3.0.0 and 50% Flow Scale). Make one for each resolution you use. This project does not include, share or accept `Lossless.dll` or `.ngp` files.
+Other game versions, firmware versions, PS5 Pro and 120 Hz displays have not been validated. Compatibility and performance on untested configurations are not guaranteed.
 
-## Known issues
+## Quick start
 
-- Leaves and fine detail can still show small errors in fast camera turns.
-- The game may need one HDR switch before generated frames appear.
-- PS5 Pro, other firmwares and 120 Hz TVs have not been tested.
+1. Restart the PS5. Download `CrimsonFX_07.elf` from [Releases](../../releases) and send it with your existing payload loader. The game may already be running or closed.
+2. On the same trusted local network, open `http://<PS5-IP>:8568`. Do not expose this interface to the public internet.
+3. Select **1440p** or **4K** and press **Apply**.
+4. In the game's graphics settings, switch to **Balanced**, wait 5 seconds, then switch to **Performance**.
+5. Select your preferred frame generator and press **Apply**. If no generated frames appear, switch HDR once in the PS5 settings.
 
-## Planned
+**To return to the original graphics settings:** disable frame generation, turn the resolution option off, and switch the graphics mode in the game's settings.
 
-This is a hobby project. We plan to keep improving it with time, without promises:
+Do not use CrimsonFX alongside Prism5 or another graphics payload.
 
-- TV metrics without a generator
-- Finer FSR 3.1 edges and detail
-- A **MOTION** generator that uses the game's own motion data
-- Controller shortcuts
-- Support for newer game versions, and tests on more consoles and TVs
+## Preliminary performance results
 
-## Building and reporting
+| Output target / configuration | Observed FPS |
+| --- | ---: |
+| 4K, FG disabled | ≈ 45–51 |
+| 1440p, FG disabled | ≈ 51–52 |
+| 4K + LSFG 4 | ≈ 30 real + 30 generated |
+| 1440p + FSR 3.1 FG | ≈ 30 real + 30 generated |
+
+In one LSFG 4 session targeting 4K output, the reported average was **59.4 FPS**, with a minimum of **55.8 FPS**.
+
+> [!NOTE]
+> These preliminary observations come from one base PS5 before the final build. They are not a controlled benchmark or validation of the final release. Results may vary by scene, configuration and session.
+>
+> Output resolution is not the same as native internal rendering resolution. Frame generation can improve perceived motion smoothness, but approximately 30 real + 30 generated FPS does not provide the same responsiveness as native 60 FPS.
+
+## Optional LSFG 4 support
+
+LSFG 4 requires a compatible .ngp pack generated with [Swordpdf's builder](https://swordpdf.github.io/ps5-fgng/builder/) from **your own copy of Lossless Scaling**. Testing used version 3.3.0.0 with 50% Flow Scale.
+
+A separate compatible pack is needed for each resolution used. CrimsonFX identifies uploaded packs by size.
+
+CrimsonFX does not distribute proprietary `Lossless.dll` binaries or .ngp packs, and the repository does not accept them in public contributions. Please do not attach these files to public issues or pull requests.
+
+## Known limitations
+
+- Foliage, fine details and rapid camera movements may still produce interpolation artifacts.
+- On-screen metrics currently require an active frame generator.
+- Some sessions may require an HDR transition before frame generation begins.
+- Compatibility is limited to the reported test environment.
+- Stability is not guaranteed in this experimental release.
+
+## Roadmap
+
+CrimsonFX is a hobby project, developed to contribute to the PS5 homebrew community. Planned improvements include:
+
+- [ ] On-screen metrics independent of frame generation.
+- [ ] Further FSR 3.1 motion and edge refinements.
+- [ ] Experimental MOTION frame generation using the game's motion data.
+- [ ] Controller shortcuts.
+- [ ] Testing of newer game versions, additional console models and refresh rates.
+
+These are development goals, not release commitments.
+
+## Building
+
+On Linux or WSL, from the repository directory:
 
 ```bash
 make test
@@ -73,23 +115,46 @@ bash scripts/build_crimsonfx07.sh --setup   # first time only
 bash scripts/build_crimsonfx07.sh
 ```
 
-Found a problem? Open an [issue](../../issues) with your console, firmware, game version and the report from the page. To remove everything, restart the PS5 and delete `/data/crimsonfx`.
+See [CHANGES.md](CHANGES.md) for a summary of the modifications made to Prism5.
 
-## Credits
+## Reporting issues
 
-CrimsonFX (`GPL-3.0-or-later`) is a modified version of **[HSgod/Prism5](https://github.com/HSgod/Prism5)** (`GPL-3.0-or-later`), which provides the loader, in-game module, frame pacing, FSR 3.1 FG, LSFG 4 integration and the page. [CHANGES.md](CHANGES.md) lists what is different. Thank you to everyone who shares this work:
+Open an [issue](../../issues) and include:
 
-- **[HSgod](https://github.com/HSgod)** for **Prism5** and **[ViceTuner](https://github.com/HSgod/ViceTuner)**.
-- **[X1NONs](https://github.com/X1NONs/PrefBar)** (`PrefBar`, `GPL-3.0`) for the FPS counter, sensors and fan access, which also credits **[etaHEN](https://github.com/etaHEN/etaHEN)**, **OnionHEN**, **PHU Games Tools** and **[Common FPS](https://github.com/porhe911/Common-FPS-for-PS5)**.
-- **[Swordpdf](https://github.com/Swordpdf)**, **[bsk193](https://github.com/bsk193)** and contributors (**[`ps5-fgng`](https://github.com/Swordpdf/ps5-fgng)** and `ps5-mvfg`, `GPL-3.0`) for the LSFG 4 runtime, file format and builder.
-- **Mihawk-99** (`libps5vk`, `GPL-3.0`) for the PS5 Vulkan driver, and **BlackBearReloaded** (`ps5-native-tool`, `GPL-3.0`) for module linking.
-- **[windystrife](https://github.com/windystrife/ps5-vicefx)** (`ps5-vicefx`, `GPL-3.0`) and **[Lilpez & melon0918](https://github.com/Lilpez/LPZ-Framegen)** (`LPZ-Framegen`, `GPL-3.0`) for work used by Prism5.
-- **[AMD FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK)** (`MIT`) for FSR 3.1.
-- **[ps5-payload-dev](https://github.com/ps5-payload-dev/sdk)** for the PS5 Payload SDK, plus **Mesa** and the **Khronos Group** for graphics headers.
-- **Douglas Fernandes da Silva** for CrimsonFX and all the PS5 testing. The code was written with help from Claude, by Anthropic.
+- Console model and firmware.
+- Game Title ID and version.
+- CrimsonFX version, output resolution and frame-generation mode.
+- HDR/SDR state and the steps required to reproduce the issue.
+- Expected behavior, actual behavior and the relevant diagnostic report.
 
-[Full Prism5 credits](docs/prism5/README.md) · [Fonts](web/FONTS.md)
+Review reports and logs before posting them. Remove personal information, account identifiers and private network details. Do not upload proprietary DLLs or .ngp packs.
+
+## Uninstalling
+
+Restart the PS5. To remove saved CrimsonFX settings, delete the `/data/crimsonfx` directory. Preserve any user-provided packs that you wish to keep before deleting it.
+
+## Credits and acknowledgments
+
+CrimsonFX is a modified version of **[Prism5](https://github.com/HSgod/Prism5)** (GPL-3.0-or-later), which provides the foundation for its loader, in-game module, frame pacing, FSR 3.1 FG, LSFG 4 integration and browser interface.
+
+Special thanks to **HSgod** for making Prism5 publicly available and for sharing his work with the community. CrimsonFX would not exist without these contributions.
+
+- **[HSgod](https://github.com/HSgod)** — [Prism5](https://github.com/HSgod/Prism5) and [ViceTuner](https://github.com/HSgod/ViceTuner).
+- **[X1NONs](https://github.com/X1NONs/PrefBar)** — PrefBar (GPL-3.0), FPS counter, sensors and fan access; PrefBar also credits [etaHEN](https://github.com/etaHEN/etaHEN), OnionHEN, PHU Games Tools and [Common FPS](https://github.com/porhe911/Common-FPS-for-PS5).
+- **[Swordpdf](https://github.com/Swordpdf)**, **[bsk193](https://github.com/bsk193)** and contributors — [ps5-fgng](https://github.com/Swordpdf/ps5-fgng) and ps5-mvfg (GPL-3.0), LSFG 4 runtime, pack format and builder.
+- **Mihawk-99** — libps5vk (GPL-3.0), PS5 Vulkan driver.
+- **BlackBearReloaded** — ps5-native-tool (GPL-3.0), module linking.
+- **[windystrife](https://github.com/windystrife/ps5-vicefx)** — ps5-vicefx (GPL-3.0).
+- **[Lilpez and melon0918](https://github.com/Lilpez/LPZ-Framegen)** — LPZ-Framegen (GPL-3.0).
+- **[AMD FidelityFX SDK](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK)** — FSR 3.1 (MIT).
+- **John Törnblom and the [ps5-payload-dev](https://github.com/ps5-payload-dev/sdk) contributors** — PS5 Payload SDK; **Mesa** and the **Khronos Group** — graphics headers and tools.
+
+**Douglas Fernandes da Silva** — CrimsonFX development, game-specific refinements and PS5 testing. Development was assisted by Claude (Anthropic).
+
+[Full Prism5 credits](docs/prism5/README.md) · [Font attribution](web/FONTS.md) · [Changes from Prism5](CHANGES.md)
 
 ## License
 
-Released under **[GPL-3.0-or-later](LICENSE)**. If you share a modified version, keep the credits and share its source. No game files, `Lossless.dll` or Sony files are included. Crimson Desert is a trademark of Pearl Abyss.
+CrimsonFX is released under the **[GNU General Public License v3.0 or later (GPL-3.0-or-later)](LICENSE)**. Third-party components retain their respective licenses and attribution notices.
+
+This project is not affiliated with Sony or Pearl Abyss. Crimson Desert is a trademark of Pearl Abyss. Game files, Lossless Scaling binaries and proprietary Sony files are not intended for distribution with this project.
