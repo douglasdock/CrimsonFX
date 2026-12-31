@@ -36,6 +36,8 @@ extern "C" {
 #define OPTI_MOD_HEAP_ARENA_BYTES           (28u * 1024u * 1024u) /* 28 MiB small arena */
 #define OPTI_MOD_HEAP_COMPACT_TOTAL_BYTES   (40u * 1024u * 1024u) /* 40 MiB Base PS5 tight tier */
 #define OPTI_MOD_HEAP_COMPACT_LARGE_BYTES   (32u * 1024u * 1024u) /* 32 MiB large + 8 MiB arena */
+#define OPTI_MOD_HEAP_BIG_TOTAL_BYTES       (128u * 1024u * 1024u) /* CrimsonFX: 36 + 92 MiB quando sobra memoria */
+#define OPTI_MOD_HEAP_TIER_BIG_MIN_FREE    (UINT64_C(1000) << 20)
 #define OPTI_MOD_HEAP_TIER_FULL_MIN_FREE    (UINT64_C(450) << 20) /* >= 450 MiB free -> 64 MiB */
 #define OPTI_MOD_HEAP_TIER_COMPACT_MIN_FREE (UINT64_C(224) << 20) /* 224..449 MiB -> 40 MiB; <224 -> 0 */
 #define OPTI_MOD_HEAP_LARGE_MIN             (256u * 1024u)        /* >= 256 KiB -> large pool */

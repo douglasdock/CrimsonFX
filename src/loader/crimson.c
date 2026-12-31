@@ -2,6 +2,7 @@
  * CRIMSON-01: ver crimson.h. So o laco principal mexe em g; a pagina le a copia publicada e deixa um pedido. */
 #include "loader/crimson.h"
 #include "loader/crimson_patch.h"
+#include "loader/cfx_map.h"
 
 #define HINT_EQ   0x41f00000u   /* Equilibrado e Qualidade */
 #define HINT_PERF 0x41a00000u   /* Desempenho */
@@ -10,12 +11,13 @@
 enum { NOTE_NONE, NOTE_CLEANED, NOTE_TIMEOUT, NOTE_FAILED, NOTE_OFF };
 
 static struct {
-    int state, target, gate, pid, note, okn, okp, bad, plan, told;   /* plan: escolhida antes da hora, entra no Equilibrado */
+    int state, target, gate, pid, note, okn, okp, okq, bad, plan, told;   /* plan: escolhida antes da hora, entra no Equilibrado */
     uint64_t next, settle, deadline, base;
     const struct game *game;
     struct view v;
 } g;
 static volatile int g_want = -1, p_locked, p_plan;
+static volatile int p_k4;     /* 4K faz diferenca so na 01.000.568; na 828 o Desempenho ja sai assim */
 static volatile int p_state, p_target, p_gate, p_pid, p_note;
 static volatile int p_left;   /* segundos que faltam para trocar no menu */
 static volatile uint32_t p_w, p_h, p_ow, p_oh;
@@ -28,13 +30,17 @@ static void lg(const char *l) { g_ops->log(l); }
 
 static void publish(void) {
 #define PUB(d, s) __atomic_store_n(&d, s, __ATOMIC_RELEASE)
+    PUB(p_k4, g.game == &GAME[0]);
     PUB(p_state, g.state); PUB(p_target, g.target); PUB(p_gate, g.gate); PUB(p_pid, g.pid); PUB(p_note, g.note); PUB(p_plan, g.plan);
     PUB(p_w, g.v.w); PUB(p_h, g.v.h); PUB(p_ow, g.v.ow); PUB(p_oh, g.v.oh);
 #undef PUB
 }
+static volatile int p_motion;
+void opti_crimson_set_motion(int on) { __atomic_store_n(&p_motion, on, __ATOMIC_RELEASE); }
+static int motion_on(void) { return __atomic_load_n(&p_motion, __ATOMIC_ACQUIRE); }
 static void go(int state) {
     static const char *const name[] = {"no game", "loading", "wrong version", "needs Balanced", "ready",
-                                       "waiting for the menu", "confirmed", "left Performance", "original Performance", "error"};
+                                       "waiting for the menu", "confirmed", "left Performance", "original Performance", "error", "original Quality"};
     if (state != g.state) {
         char l[160];
         snprintf(l, sizeof l, "%s -> %s (render=%ux%u output=%ux%u scale=%u hint=%x)", name[g.state], name[state],
@@ -42,11 +48,15 @@ static void go(int state) {
         lg(l);
     }
     g.state = state;
-    g.gate = state == CR_ON || state == CR_PERF;
-    g.okn = g.okp = g.bad = 0;
+    g.gate = state == CR_ON || state == CR_PERF || state == CR_READY || state == CR_QUAL;
+    g.okn = g.okp = g.okq = g.bad = 0;
 }
 static int is_eq(const struct view *v) { return v->mode == 3 && v->ow == 3840 && v->oh == 2160 && v->w == 2272 && v->h == 1280 && v->hint == HINT_EQ; }
-static int is_perf(const struct view *v) { return v->hint == HINT_PERF && v->ow == 1920 && v->oh == 1080 && v->w == 1920 && v->h >= 1080 && v->h <= 1088; }
+/* saida do Desempenho original: 1080p, ou 4K a partir de 1080p (visto no PS5 na 01.000.828, com o codigo original) */
+static int perf_out(const struct view *v) { return (v->ow == 1920 && v->oh == 1080) || (v->ow == 3840 && v->oh == 2160); }
+static int is_perf(const struct view *v) { return v->hint == HINT_PERF && perf_out(v) && v->w >= 640 && v->w <= 1920 && v->h >= 360 && v->h <= 1088; }
+/* o outro modo original em 4K com o alvo de 30: Qualidade */
+static int is_qual(const struct view *v) { return v->hint == HINT_EQ && !is_eq(v) && v->ow == 3840 && v->oh == 2160 && v->w >= 1920 && v->w <= 3840 && v->h >= 1080 && v->h <= 2160; }
 static int size_ok(const struct view *v, int k) {
     return k == UHD ? v->ow == 3840 && v->oh == 2160 && v->w == 1920 && v->h >= 1080 && v->h <= 1088 && v->mode == 4
          : k == QHD ? v->ow == 2560 && v->oh == 1440 && v->w >= 1696 && v->w <= 1712 && v->h >= 952 && v->h <= 968 && v->mode == 2 : 0;
@@ -62,7 +72,7 @@ static void off(const struct io *o, int note) {   /* volta ao codigo original */
 /* chegou a um modo original: confirma se a pessoa tinha desligado; senao, convida a escolher so uma vez por abertura */
 static void back(const OptiCrimsonOps *ops, int invite) {
     if (g.note == NOTE_OFF) ops->say("the game is back to normal.");
-    else if (invite && !g.told && g.plan == ORIG) ops->say("BALANCED confirmed. Choose 4K or 1440p on the page.");
+    else if (invite && !g.told && g.plan == ORIG) ops->say("BALANCED confirmed. Generators unlocked.");
     if (invite || g.note == NOTE_OFF) g.told = 1;
     g.note = NOTE_NONE;
 }
@@ -90,6 +100,7 @@ int opti_crimson_tick(const OptiCrimsonOps *ops, int attached, uint64_t now) {
     g.next = now + 500u;
     if (g.pid && !ops->alive(g.pid)) {
         go(CR_NO_GAME);
+        cfx_map_closed();
         memset(&g, 0, sizeof g);
         g.next = now + 500u;
         __atomic_store_n(&g_want, -1, __ATOMIC_RELEASE);
@@ -119,8 +130,12 @@ int opti_crimson_tick(const OptiCrimsonOps *ops, int attached, uint64_t now) {
     }
     if (g.state == CR_WRONG || g.state == CR_ERROR || !g.base || look(&o, &g.v)) { publish(); return had_gate && !g.gate; }
 
+    if (g.state != CR_LOADING) {
+        const char *const s = cfx_map_tick(&o, g.gate && motion_on(), now);
+        if (s) ops->say(s);
+    }
     int want = __atomic_exchange_n(&g_want, -1, __ATOMIC_ACQ_REL);
-    if (g.state == CR_LOADING || g.state == CR_NEED_EQ || g.state == CR_READY || (g.state == CR_PERF && !attached)) {
+    if (g.state == CR_LOADING || g.state == CR_NEED_EQ || g.state == CR_READY || ((g.state == CR_PERF || g.state == CR_QUAL) && !attached)) {
         if (want >= 0) { g.plan = want; g.note = NOTE_NONE; }
         want = -1;
     }
@@ -137,7 +152,9 @@ int opti_crimson_tick(const OptiCrimsonOps *ops, int attached, uint64_t now) {
     }
     case CR_NEED_EQ:
         g.okn = is_eq(&g.v) ? g.okn + 1 : 0;
-        g.okp = is_perf(&g.v) && g.plan == ORIG ? g.okp + 1 : 0;
+        g.okp = is_perf(&g.v) ? g.okp + 1 : 0;   /* uma escolha guardada nao trava o gerador: ela entra no proximo Equilibrado */
+        g.okq = is_qual(&g.v) ? g.okq + 1 : 0;
+        if (g.okq >= TICKS_OK && which(&o) == ORIG) { go(CR_QUAL); back(ops, 0); break; }
         if (g.okp >= TICKS_OK && which(&o) == ORIG) { go(CR_PERF); back(ops, 0); break; }
         if (g.okn >= TICKS_OK && which(&o) == ORIG) {
             go(CR_READY);
@@ -145,11 +162,19 @@ int opti_crimson_tick(const OptiCrimsonOps *ops, int attached, uint64_t now) {
         }
         break;
     case CR_PERF:
-        g.bad = g.v.w == 1920 && g.v.ow == 1920 && g.v.hint != HINT_EQ ? 0 : g.bad + 1;
-        if (g.bad >= 4 || g.plan != ORIG) go(CR_NEED_EQ);
+        g.bad = g.v.w && perf_out(&g.v) && g.v.hint != HINT_EQ ? 0 : g.bad + 1;
+        if (g.bad >= 4) go(CR_NEED_EQ);
+        break;
+    case CR_QUAL:
+        g.bad = is_qual(&g.v) ? 0 : g.bad + 1;
+        if (g.bad >= 4) go(CR_NEED_EQ);
         break;
     case CR_READY:
-        if (!is_eq(&g.v)) { go(CR_NEED_EQ); break; }
+        if (!is_eq(&g.v)) {                       /* com o gerador ligado, um instante estranho nao desliga */
+            if (!attached || ++g.bad >= 4) go(CR_NEED_EQ);
+            break;
+        }
+        g.bad = 0;
         g.note = NOTE_NONE;
         if (g.plan != ORIG && !attached) choose(&o, g.plan, now);
         break;
@@ -211,12 +236,12 @@ const char *opti_crimson_request(int to, int attached, int fg_on) {
 }
 void opti_crimson_set_locked(int l) { __atomic_store_n(&p_locked, l, __ATOMIC_RELEASE); }
 void opti_crimson_json(char *dst, size_t cap) {
-    static const char *const st[] = {"no_game", "loading", "wrong", "need_eq", "ready", "menu", "on", "left", "perf", "error"};
+    static const char *const st[] = {"no_game", "loading", "wrong", "need_eq", "ready", "menu", "on", "left", "perf", "error", "qual"};
     static const char *const tg[] = {"off", "4k", "1440"};
     static const char *const nt[] = {"", "cleaned", "timeout", "failed", "off"};
     OptiCrimsonInfo x;
     opti_crimson_info(&x);
-    snprintf(dst, cap, "{\"state\":\"%s\",\"target\":\"%s\",\"gate\":%s,\"note\":\"%s\",\"render\":\"%ux%u\",\"output\":\"%ux%u\",\"locked\":%s,\"left\":%d,\"plan\":\"%s\"}",
-             st[x.state], tg[x.target], x.gate ? "true" : "false", nt[x.note], x.w, x.h, x.ow, x.oh, __atomic_load_n(&p_locked, __ATOMIC_ACQUIRE) ? "true" : "false", __atomic_load_n(&p_left, __ATOMIC_ACQUIRE), tg[plan_now()]);
+    snprintf(dst, cap, "{\"state\":\"%s\",\"target\":\"%s\",\"gate\":%s,\"note\":\"%s\",\"render\":\"%ux%u\",\"output\":\"%ux%u\",\"locked\":%s,\"left\":%d,\"plan\":\"%s\",\"k4\":%s}",
+             st[x.state], tg[x.target], x.gate ? "true" : "false", nt[x.note], x.w, x.h, x.ow, x.oh, __atomic_load_n(&p_locked, __ATOMIC_ACQUIRE) ? "true" : "false", __atomic_load_n(&p_left, __ATOMIC_ACQUIRE), tg[plan_now()], __atomic_load_n(&p_k4, __ATOMIC_ACQUIRE) ? "true" : "false");
 }
-void opti_crimson_reset_for_test(void) { memset(&g, 0, sizeof g); g_want = -1; p_locked = p_left = 0; publish(); }
+void opti_crimson_reset_for_test(void) { memset(&g, 0, sizeof g); g_want = -1; p_locked = p_left = 0; cfx_map_closed(); publish(); }

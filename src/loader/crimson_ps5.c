@@ -29,7 +29,7 @@ static void ps5_log(const char *l) {   /* o arquivo tem de sobreviver a um trava
     if (!f) {
         cfx_keep5(DIR, "steps", "txt");
         if (!(f = fopen(DIR "/steps.txt", "w"))) return;
-        fprintf(f, "CrimsonFX 08.1, time=%lld\n", (long long)time(NULL));
+        fprintf(f, "CrimsonFX 10, time=%lld\n", (long long)time(NULL));
     }
     fprintf(f, "%s\n", l);
     fflush(f);
@@ -56,8 +56,10 @@ static int ps5_wr(int pid, uint64_t va, const uint8_t from[8], const uint8_t to[
         }
     }
     const int ok = ps5_rd(pid, va, v, 8) == 0 && !memcmp(v, to, 8);
-    snprintf(l, sizeof l, "  step=%d written=%d", step, ok);
-    ps5_log(l);
+    if (!ok) {   /* sucesso ja aparece na linha de quem chamou; assim o registro guarda mais historia */
+        snprintf(l, sizeof l, "  step=%d written=%d", step, ok);
+        ps5_log(l);
+    }
     return ok ? 0 : -1;
 }
 static int ps5_find(void) {

@@ -32,6 +32,7 @@ static void daemon_sleep_ms(unsigned int ms) {
 }
 
 #include "loader/crimson.h"
+#include "loader/cfx_map.h"
 #include "loader/cfx_hw.h"
 #include "loader/cfx_packs.h"
 #include "webui/cfx_files.h"
@@ -276,6 +277,7 @@ static int webui_fan_request(void *user, int celsius) { (void)user; return cfx_f
 static const char *webui_crimson_request(void *user, int target, int fg_on) {
     return opti_crimson_request(target, __atomic_load_n(&((OptiDaemon *)user)->crimson_locked, __ATOMIC_ACQUIRE), fg_on);
 }
+static int webui_motion_ok(void *user) { (void)user; return cfx_map_ok(); }
 /* Com o modulo dentro do jogo, a resolucao so muda 5 s depois de o gerador soltar as imagens (fg OFF e nada registrado). */
 static int crimson_locked(OptiDaemon *d, uint64_t now) {
     OptiRuntimeTelemetry t;
@@ -299,7 +301,8 @@ static void crimson_enforce(OptiDaemon *d) {
     uint32_t   seq = 0u;
     if (d->config_pending || pthread_mutex_trylock(&g_config_mu) != 0) return;
     if (opti_ipc_read_config_snapshot(d->shm, &c, &seq) == 0) {
-        const int fg = c.fg_mode != (uint32_t)OPTI_FG_OFF && !opti_crimson_gate();
+        const int fg = c.fg_mode != (uint32_t)OPTI_FG_OFF &&
+                       (!opti_crimson_gate() || (c.fg_mode == (uint32_t)OPTI_FG_MOTION && !cfx_map_ok()));
         if (fg || c.upscaler != (uint32_t)OPTI_UPSCALER_OFF) {
             if (fg) c.fg_mode = (uint32_t)OPTI_FG_OFF;
             c.upscaler = (uint32_t)OPTI_UPSCALER_OFF;
@@ -310,7 +313,8 @@ static void crimson_enforce(OptiDaemon *d) {
                 opti_ipc_post_cmd(d->shm, OPTI_CMD_RELOAD_CONFIG | OPTI_CMD_RESET_HISTORY);
                 opti_core_logf((uint8_t)OPTI_LOG_WARN, "crimson", "lock: generator/upscaler turned off (mode not confirmed)");
                 if (fg && crimson_in_game(d))
-                    opti_loader_notify("CrimsonFX: frame generation is off, the game left PERFORMANCE.");
+                    opti_loader_notify(opti_crimson_gate() ? "CrimsonFX: MOTION does not match this game and was turned off."
+                                                           : "CrimsonFX: frame generation is off, the graphics mode changed.");
             }
         }
     }
@@ -2519,6 +2523,7 @@ int main(int argc, char **argv) {
     ui_cbs.fg_allowed            = webui_fg_allowed;
     ui_cbs.crimson_json          = webui_crimson_json;
     ui_cbs.crimson_request       = webui_crimson_request;
+    ui_cbs.motion_ok             = webui_motion_ok;
     ui_cbs.hw_json               = webui_hw_json;
     ui_cbs.fan_request           = webui_fan_request;
     ui_cbs.pack_check            = webui_pack_check;
@@ -2555,7 +2560,7 @@ int main(int argc, char **argv) {
                            bind_str,
                            (unsigned)bound_port,
                            diet_label);
-            opti_loader_notify("CrimsonFX 08.1 (%s): waiting for the game... Page on port %u.",
+            opti_loader_notify("CrimsonFX 12 (%s): waiting for the game... Page on port %u.",
                                OPTI_VERSION_STR,
                                (unsigned)bound_port);
         } else {
@@ -2585,6 +2590,7 @@ int main(int argc, char **argv) {
         process_ipc_commands(&daemon);
         if (!run_once && !opti_rest_is_paused(&daemon.rest)) {
             OptiCrimsonInfo cr;
+            opti_crimson_set_motion(daemon.cfg.fg_mode == (uint32_t)OPTI_FG_MOTION);
             (void)opti_crimson_tick(opti_crimson_ps5_ops(), crimson_locked(&daemon, now_ms), now_ms);
             opti_crimson_info(&cr);
             {   /* media e minimo de cada modo: recomecam quando muda o jogo, a resolucao ou o gerador */
@@ -2594,9 +2600,9 @@ int main(int argc, char **argv) {
             }
             if (!cfx_lsfg_on(&daemon)) {
                 if (__atomic_exchange_n(&g_pack_check, 0, __ATOMIC_ACQ_REL)) cfx_check_pack(&daemon);
-                const int hd = cr.state == CR_PERF;
-                cfx_packs_output(cr.target == 1 ? 3840u : cr.target == 2 ? 2560u : hd ? 1920u : 0u,
-                                 cr.target == 1 ? 2160u : cr.target == 2 ? 1440u : hd ? 1080u : 0u, 0);
+                const int hd = cr.state == CR_PERF || cr.state == CR_READY || cr.state == CR_QUAL;
+                cfx_packs_output(cr.target == 1 ? 3840u : cr.target == 2 ? 2560u : hd ? cr.ow : 0u,
+                                 cr.target == 1 ? 2160u : cr.target == 2 ? 1440u : hd ? cr.oh : 0u, 0);
             }
             crimson_enforce(&daemon);
             cfx_hw_tick(cfx_hw_ps5_ops(), now_ms);
@@ -2781,7 +2787,7 @@ int main(int argc, char **argv) {
                         if (waiting_pid != found.pid) {
                             waiting_pid = found.pid;
                             opti_core_logf(OPTI_LOG_INFO, "loader",
-                                           "%s waiting: confirm DESEMPENHO, then choose a generator",
+                                           "%s waiting: 5 s in any graphics mode, then choose a generator",
                                            found.title_id);
                         }
                     } else {

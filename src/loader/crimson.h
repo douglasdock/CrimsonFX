@@ -17,8 +17,9 @@ typedef enum OptiCrimsonState {
     CR_MENU,      /* codigo alterado; esperando a pessoa ir para Desempenho */
     CR_ON,        /* Desempenho confirmado na resolucao pedida: geradores liberados */
     CR_LEFT,      /* saiu do Desempenho: geradores bloqueados ate voltar */
-    CR_PERF,      /* Desempenho original (1080p), nada alterado: geradores liberados */
-    CR_ERROR      /* nao deu para voltar ao original: reiniciar */
+    CR_PERF,      /* Desempenho original (1080p ou 4K), nada alterado: geradores liberados */
+    CR_ERROR,      /* nao deu para voltar ao original: reiniciar */
+    CR_QUAL,      /* Qualidade original, nada alterado: geradores liberados */
 } OptiCrimsonState;
 
 typedef struct OptiCrimsonOps {
@@ -43,6 +44,7 @@ void opti_crimson_info(OptiCrimsonInfo *out);                  /* qualquer threa
 const char *opti_crimson_request(int target, int attached, int fg_on);
 /* 1 = o gerador pode ligar */
 int  opti_crimson_gate(void);
+void opti_crimson_set_motion(int on);           /* o gerador escolhido e o MOTION */
 /* 1 = o gerador ainda segura as imagens do jogo: a resolucao nao pode mudar */
 void opti_crimson_set_locked(int locked);
 void opti_crimson_json(char *dst, size_t cap);

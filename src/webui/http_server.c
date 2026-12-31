@@ -5177,6 +5177,8 @@ static void opti_append_cfx(OptiStrBuf *sb, OptiWebUiServer *srv) {
         opti_sb_append(sb, ",\"crimson\":");
         opti_sb_append(sb, b);
     }
+    if (srv->callbacks.motion_ok)
+        opti_sb_append(sb, srv->callbacks.motion_ok(srv->callbacks.user_data) ? ",\"motion_ok\":true" : ",\"motion_ok\":false");
     if (srv->callbacks.hw_json) {
         srv->callbacks.hw_json(srv->callbacks.user_data, b, sizeof(b));
         opti_sb_append(sb, ",\"hw\":");
@@ -5295,6 +5297,7 @@ static void opti_handle_get_report(OptiWebUiServer *srv, OptiHttpResponse *res) 
 
 static int opti_webui_motion_allowed(const OptiWebUiServer *srv) {
     OptiRuntimeTelemetry tel;
+    if (srv && srv->callbacks.motion_ok) return srv->callbacks.motion_ok(srv->callbacks.user_data);
     if (!srv || !srv->shm) {
         return 1;
     }
@@ -5439,7 +5442,7 @@ static void handle_request_inner(OptiWebUiServer *srv, const OptiHttpRequest *re
             if (srv->callbacks.fg_allowed) {
                 cfg.upscaler = (uint32_t)OPTI_UPSCALER_OFF; /* o jogo faz a ampliacao */
                 if (cfg.fg_mode != (uint32_t)OPTI_FG_OFF && !srv->callbacks.fg_allowed(srv->callbacks.user_data)) {
-                    opti_res_json_error(res, 409, "Set the game to Performance first.");
+                    opti_res_json_error(res, 409, "Wait 5 seconds in the game, then choose the generator.");
                     return;
                 }
             }

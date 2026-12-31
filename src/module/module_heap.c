@@ -497,7 +497,11 @@ uint32_t opti_module_heap_select_tier(uint64_t free_bytes,
     uint32_t mib   = 64u;
 
     if (free_known) {
-        if (free_bytes >= OPTI_MOD_HEAP_TIER_FULL_MIN_FREE) {
+        if (free_bytes >= OPTI_MOD_HEAP_TIER_BIG_MIN_FREE) {
+            total = OPTI_MOD_HEAP_BIG_TOTAL_BYTES;
+            large = OPTI_MOD_HEAP_LARGE_BYTES;
+            mib   = 128u;
+        } else if (free_bytes >= OPTI_MOD_HEAP_TIER_FULL_MIN_FREE) {
             total = OPTI_MOD_HEAP_TOTAL_BYTES;
             large = OPTI_MOD_HEAP_LARGE_BYTES;
             mib   = 64u;
@@ -1288,7 +1292,8 @@ void opti_module_heap_compile_scope(int delta) {
                                                              g_heap_dm_map,
                                                              g_heap_dm_release,
                                                              g_heap_dm_total,
-                                                             OPTI_MOD_HEAP_TIER_COMPACT_MIN_FREE,
+                                                             snap.total_free_bytes >= OPTI_MOD_HEAP_TIER_BIG_MIN_FREE
+                                                                 ? snap.total_free_bytes : OPTI_MOD_HEAP_TIER_COMPACT_MIN_FREE,
                                                              1);
                 }
             }

@@ -16,6 +16,7 @@
  *    truthful GPU readiness & performance telemetry back to Web UI via lock-free IPC
  */
 
+#include "gpu/cfx_motion.h"
 #include "module_internal.h"
 #include "module_heap.h"
 
@@ -1754,6 +1755,7 @@ static int module_start_internal(OptiModuleBootstrap *boot, int spawn_thread) {
                 (m->boot_copy.flags & OPTI_BOOT_FLAG_ACS_PRIMARY_ONLY) != 0u;
             fpc.crimson_base = (m->boot_copy.console_model == (uint32_t)OPTI_CONSOLE_BASE &&
                                 memcmp(m->boot_copy.title_id, "PPSA25286", 10u) == 0);
+            cfx_motion_bind(fpc.crimson_base ? m->boot_copy.eboot_base : 0u, m->boot_copy.eboot_size);
             fpc.pbz_pro = (m->boot_copy.console_model == (uint32_t)OPTI_CONSOLE_PRO &&
                            memcmp(m->boot_copy.title_id, "PPSA34579", 10u) == 0);
             fpc.pbz_base = (m->boot_copy.console_model == (uint32_t)OPTI_CONSOLE_BASE &&
@@ -1971,6 +1973,7 @@ static void module_stop_internal(int from_worker_thread) {
         opti_flip_pacer_pause(&m->flip_pacer);
     }
     opti_gpu_pipeline_pause(&m->gpu);
+    cfx_motion_off();
     opti_adapter_probe_set_oom_bypass(0);
     if (m->probe_capture_temp_installed) {
         const OptiAdapter *cur_ad   = opti_adapter_get_active();

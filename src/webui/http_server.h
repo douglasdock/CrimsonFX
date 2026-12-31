@@ -76,6 +76,7 @@ typedef struct OptiWebUiCallbacks {
     int  (*fg_allowed)(void *user);
     void (*crimson_json)(void *user, char *dst, size_t cap);
     const char *(*crimson_request)(void *user, int target, int fg_on);
+    int  (*motion_ok)(void *user);                              /* 1 = o jogo aberto aceita o MOTION */
     void (*hw_json)(void *user, char *dst, size_t cap);
     int  (*fan_request)(void *user, int celsius);
     void (*pack_check)(void *user);
