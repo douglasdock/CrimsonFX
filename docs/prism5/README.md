@@ -9,14 +9,14 @@
 
 Universal upscaler and open-source frame-generation bridge for jailbroken PlayStation 5 and PS5 Pro consoles. Ships as a single standalone `prism5.elf` containing the resident daemon, an embedded in-process `libps5vk` GPU module, and a `:8787` browser configurator — with zero proprietary or Windows binaries.
 
-> ❗ **[Prism5 v0.2.0 Public Alpha](https://github.com/HSgod/Prism5/releases/tag/v0.2.0-alpha.8368aac)** · Build `8368aac`. Save your progress before testing. See [known issues](KNOWN_ISSUES.md) and [Discord](https://discord.gg/Gv3dtgbc8) for compatibility reports.
+> ❗ **[Prism5 v0.2.0 Public Alpha](https://github.com/HSgod/Prism5/releases/tag/v0.2.0-alpha.8368aac)** · Build `8368aac`. Save your progress before testing. See [known issues](https://github.com/HSgod/Prism5/blob/main/docs/KNOWN_ISSUES.md) and [Discord](https://discord.gg/Gv3dtgbc8) for compatibility reports.
 
 ## Quick start
 
 1. Download `prism5-8368aac.elf` from the release assets. Run it with Payload Manager before launching the game.
 2. On the same trusted local network, open `http://<PS5-IP>:8787`. Keep this port off the public internet.
 3. Start with the upscaler off and FSR 3.1 FG at 2x. Press **Apply** and check **Real** and **Gen** during gameplay. **Safe Reset (OFF)** disables the effects.
-4. See [model setup](SETUP.md) and [LSFG 4 pack requirements](LSFG4.md) for optional packs.
+4. See [model setup](https://github.com/HSgod/Prism5/blob/main/docs/SETUP.md) and [LSFG 4 pack requirements](https://github.com/HSgod/Prism5/blob/main/docs/LSFG4.md) for optional packs.
 
 ## Features
 
@@ -31,7 +31,7 @@ Universal upscaler and open-source frame-generation bridge for jailbroken PlaySt
 
 ## Building and contributing
 
-See [build instructions](CONTRIBUTING.md), [game profiles](GAME_SUPPORT.md) and [firmware coverage](FW14.md). We welcome fixes, new profiles and compatibility reports.
+See [build instructions](https://github.com/HSgod/Prism5/blob/main/CONTRIBUTING.md), [game profiles](https://github.com/HSgod/Prism5/blob/main/docs/GAME_SUPPORT.md) and [firmware coverage](https://github.com/HSgod/Prism5/blob/main/docs/FW14.md). We welcome fixes, new profiles and compatibility reports.
 
 ## Credits
 
