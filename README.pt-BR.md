@@ -79,11 +79,26 @@ Em uma sessão utilizando LSFG 4 com alvo de saída em 4K, a média reportada fo
 
 ## Suporte opcional ao LSFG 4
 
-O LSFG 4 exige um pacote .ngp compatível criado com o [gerador de Swordpdf](https://swordpdf.github.io/ps5-fgng/builder/), utilizando **sua própria cópia do Lossless Scaling**. Os testes foram realizados com a versão 3.3.0.0 e Flow Scale de 50%.
+O LSFG 4 exige sua própria cópia licenciada do Lossless Scaling, versão **3.3.0.0**.
 
-É necessário um pacote compatível para cada resolução utilizada. O CrimsonFX identifica os pacotes enviados pelo tamanho.
+### Como gerar o pacote LSFG 4
 
-O projeto não distribui nem aceita publicamente binários proprietários `Lossless.dll` ou pacotes .ngp. Não anexe esses arquivos a issues ou pull requests.
+1. Na Steam, selecione Lossless Scaling → Gerenciar → Explorar arquivos locais.
+2. Localize o arquivo `Lossless.dll`.
+3. Acesse o [Gerador de pacotes FGNG](https://swordpdf.github.io/ps5-fgng/builder/).
+4. Escolha a resolução desejada:
+   - **1080p (1920 × 1080)**
+   - **1440p (2560 × 1440)**
+   - **4K (3840 × 2160)**
+5. Configure o Flow Scale em **50%** como valor inicial recomendado.
+6. Selecione seu próprio arquivo `Lossless.dll`.
+7. Baixe o arquivo `lsfg4.ngp` gerado.
+
+Segundo a documentação do gerador, o processamento ocorre localmente no navegador.
+
+Crie um pacote compatível para cada resolução. As resoluções disponíveis no gerador não significam que todas as configurações tenham sido validadas no CrimsonFX.
+
+**Não redistribua a Lossless.dll nem os pacotes NGP gerados.**
 
 ## Limitações conhecidas
 
