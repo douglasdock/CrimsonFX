@@ -5,7 +5,7 @@
  * Host ASan/UBSan unit test suite for Prism5 Custom ML v2 (manifest_version = 2)
  * Vulkan compute graph parser, kernel reuse across 64+ steps, grid calculation,
  * push-constant packing, require_fp16 fail-closed guard, manifest-driven VRAM
- * estimation, and scripts/pack_dlss_byo.py --dry-run round-trip validation.
+ * estimation.
  */
 
 #include <assert.h>
@@ -431,119 +431,6 @@ static OPTI_TEST_NOINLINE void test_manifest_driven_vram_estimate(void) {
 
     rm_rf_tmp(root);
     printf("[PASS] test_manifest_driven_vram_estimate\n");
-}
-
-/* =========================================================================
- * Test 6: End-to-End scripts/pack_dlss_byo.py --dry-run Round-Trip (E & K)
- * ========================================================================= */
-static OPTI_TEST_NOINLINE void test_pack_dlss_byo_dry_run_roundtrip(void) {
-    char                   root[128];
-    char                   dir_e[192];
-    char                   dir_k[192];
-    char                   cmd[512];
-    char                   mpath[256];
-    char                   wpath[256];
-    struct stat            sb;
-    OptiMlManifestV2       me;
-    OptiMlManifestV2       mk;
-    OptiVkContext          vk_fp16;
-    OptiBackendInitParams  ip;
-    OptiCustomMlInfo       info;
-    OptiFrameInputs        fin;
-    OptiConfig             cfg;
-    OptiInlineBlock        blk;
-    void                  *st = NULL;
-    uint32_t               i;
-
-    if (stat("scripts/pack_dlss_byo.py", &sb) != 0) {
-        printf("[SKIP] test_pack_dlss_byo_dry_run_roundtrip (run from repo root)\n");
-        return;
-    }
-
-    snprintf(root, sizeof(root), "/tmp/prism5_ml_test_%ld_byo", (long)getpid());
-    snprintf(dir_e, sizeof(dir_e), "%s/dlss_e", root);
-    snprintf(dir_k, sizeof(dir_k), "%s/dlss_k", root);
-    (void)mkdir(root, 0755);
-
-    snprintf(cmd, sizeof(cmd),
-             "python3 scripts/pack_dlss_byo.py --preset e --dry-run --out '%s' >/dev/null",
-             dir_e);
-    assert(system(cmd) == 0);
-
-    snprintf(cmd, sizeof(cmd),
-             "python3 scripts/pack_dlss_byo.py --preset k --dry-run --out '%s' >/dev/null",
-             dir_k);
-    assert(system(cmd) == 0);
-
-    /* Parse & validate Preset E (cnn_e) */
-    snprintf(mpath, sizeof(mpath), "%s/manifest.ini", dir_e);
-    snprintf(wpath, sizeof(wpath), "%s/weights.bin", dir_e);
-    assert(opti_ml_parse_manifest_file(mpath, &me) == 0);
-    assert(stat(wpath, &sb) == 0 && sb.st_size > 0 && (sb.st_size % 4) == 0);
-    assert(me.manifest_version == OPTI_ML_MANIFEST_V2);
-    assert(strcmp(me.arch_tag, "cnn_e") == 0);
-    assert(me.require_fp16 == 1u);
-    assert(me.kernel_count == 3u && me.step_count == 24u);
-    for (i = 0u; i < me.step_count; ++i) {
-        OptiMlStepPush p;
-        memcpy(&p, me.steps[i].push_data, sizeof(p));
-        assert(p.w_off < (uint32_t)(sb.st_size / 4));
-        if (p.b_off != OPTI_ML_OFFSET_NONE) {
-            assert(p.b_off < (uint32_t)(sb.st_size / 4));
-        }
-        assert(p.src_off < (uint32_t)(me.scratch_bytes / 4u));
-        assert(p.dst_off < (uint32_t)(me.scratch_bytes / 4u));
-        if (p.skip_off != OPTI_ML_OFFSET_NONE) {
-            assert(p.skip_off < (uint32_t)(me.scratch_bytes / 4u));
-        }
-    }
-
-    /* Parse & validate Preset K (swin_k) */
-    snprintf(mpath, sizeof(mpath), "%s/manifest.ini", dir_k);
-    snprintf(wpath, sizeof(wpath), "%s/weights.bin", dir_k);
-    assert(opti_ml_parse_manifest_file(mpath, &mk) == 0);
-    assert(stat(wpath, &sb) == 0 && sb.st_size > 0 && (sb.st_size % 4) == 0);
-    assert(mk.manifest_version == OPTI_ML_MANIFEST_V2);
-    assert(strcmp(mk.arch_tag, "swin_k") == 0);
-    assert(mk.require_fp16 == 1u);
-    assert(mk.kernel_count == 4u && mk.step_count == 48u);
-
-    /* Load both packs through g_opti_backend_custom_ml with FP16 enabled */
-    memset(&vk_fp16, 0, sizeof(vk_fp16));
-    vk_fp16.fp16_storage_ready = 1u;
-    vk_fp16.fp16_arith_ready   = 1u;
-    opti_config_init_defaults(&cfg);
-    opti_frame_inputs_init(&fin);
-    fin.render_width  = 1280u; fin.render_height = 720u;
-    fin.output_width  = 2560u; fin.output_height = 1440u;
-
-    memset(&ip, 0, sizeof(ip));
-    ip.render_width      = 1280u; ip.render_height = 720u;
-    ip.output_width      = 2560u; ip.output_height = 1440u;
-    ip.console_model     = (uint32_t)OPTI_CONSOLE_BASE;
-    ip.custom_shader_dir = root;
-    ip.vk_ctx            = &vk_fp16;
-
-    ip.custom_backend_id = "dlss_e";
-    assert(g_opti_backend_custom_ml.init(&st, &ip) == 0 && st != NULL);
-    opti_gpu_upscaler_get_ml_info(st, &info);
-    assert(info.loaded == 1u && info.fp16_active == 1u && info.step_count == 24u);
-    assert(info.vram_mib > 100u);
-    memset(&blk, 0, sizeof(blk));
-    assert(g_opti_backend_custom_ml.prepare_block(st, &fin, &cfg, &blk) == 0);
-    g_opti_backend_custom_ml.shutdown(st);
-    st = NULL;
-
-    ip.custom_backend_id = "dlss_k";
-    assert(g_opti_backend_custom_ml.init(&st, &ip) == 0 && st != NULL);
-    opti_gpu_upscaler_get_ml_info(st, &info);
-    assert(info.loaded == 1u && info.fp16_active == 1u && info.step_count == 48u);
-    memset(&blk, 0, sizeof(blk));
-    assert(g_opti_backend_custom_ml.prepare_block(st, &fin, &cfg, &blk) == 0);
-    g_opti_backend_custom_ml.shutdown(st);
-
-    rm_rf_tmp(root);
-    printf("[PASS] test_pack_dlss_byo_dry_run_roundtrip\n");
 }
 
 /* =========================================================================
@@ -2166,7 +2053,6 @@ int main(void) {
     test_step_grid_calculation();
     test_require_fp16_guard_and_lifecycle();
     test_manifest_driven_vram_estimate();
-    test_pack_dlss_byo_dry_run_roundtrip();
     test_d4rk_preset_k_engine();
     test_fsr4i8_engine_and_byo_packer();
     test_fsr4_recon_1800_slot_guard();

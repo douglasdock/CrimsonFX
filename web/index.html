@@ -80,7 +80,7 @@
           <li><b>3</b><span>In the game menu, switch to Performance</span></li>
         </ol>
         <div class="choice-grid three" id="cr-choices">
-          <button type="button" class="choice" data-cr="off" disabled><strong>OFF</strong><span>1080p, game original</span></button>
+          <button type="button" class="choice" data-cr="off" disabled><strong>OFF</strong><span>Game original</span></button>
           <button type="button" class="choice" data-cr="1440" disabled><strong>1440p</strong><span>Smoothest</span></button>
           <button type="button" class="choice" data-cr="4k" disabled><strong>4K</strong><span>Sharpest</span></button>
         </div>
@@ -247,7 +247,7 @@
         <div class="choice-grid choice-2" id="fg-choices">
           <button type="button" class="choice" data-fg="off"><strong>OFF</strong><span>Native pacing</span></button>
           <button type="button" class="choice" data-fg="fsr3_fg"><strong>FSR 3.1 FG</strong><span>Optical flow</span></button>
-          <button type="button" class="choice hidden" data-fg="motion" hidden><strong>MOTION</strong><span>MV + depth</span></button>
+          <button type="button" class="choice hidden" data-fg="motion" hidden><strong>MOTION</strong><span>The game's own motion</span></button>
           <button type="button" class="choice" data-fg="lsfg4"><strong>LSFG 4</strong><span>Uses your own pack</span></button>
         </div>
 
@@ -261,8 +261,8 @@
 
         <div class="toggles mt-sm">
           <label class="toggle" id="fg-lag-row"><input type="checkbox" id="cfg-antilag"><span>Anti-Lag</span><span class="toggle-note">pace generated frames</span></label>
-          <label class="toggle" id="fg-hud-row"><input type="checkbox" id="cfg-hud"><span>HUD Protection</span><span class="toggle-note" id="cfg-hud-note">keep static details stable</span></label>
-          <label class="toggle hidden" id="fg-edge-row"><input type="checkbox" id="cfg-cfx-edge"><span>Edge polish</span><span class="toggle-note">FSR 3.1 only: cleaner edges when the camera turns</span></label>
+          <label class="toggle" id="fg-hud-row" hidden><input type="checkbox" id="cfg-hud"><span>HUD Protection</span><span class="toggle-note" id="cfg-hud-note">keep static details stable</span></label>
+          <label class="toggle hidden" id="fg-edge-row"><input type="checkbox" id="cfg-cfx-edge"><span>Edge polish</span><span class="toggle-note">FSR 3.1 only: cleaner edges and texts when the camera turns</span></label>
           <label class="toggle hidden" id="fg-adaptive-row"><input type="checkbox" id="cfg-adaptive"><span>Adaptive FG (test)</span><span class="toggle-note">FSR FG at 120 Hz, starts at 2x. Turn off to restore manual selection.</span></label>
           <label class="toggle hidden" id="fg-lag-test-row"><input type="checkbox" id="cfg-low-latency"><span>Low Latency</span><span class="toggle-note">FSR FG only, skip late generated frames sooner</span></label>
           <label class="toggle hidden" id="gta-hud-row"><input type="checkbox" id="cfg-gta-hud"><span>Enhanced HUD</span><span class="toggle-note">GTA VI Base and Pro, reticle and subtitles</span></label>
@@ -368,7 +368,7 @@
     </details>
 
     <!-- 4. DIAGNOSTICS & LOGS -->
-    <details class="acc" id="acc-performance">
+    <details class="acc hidden" id="acc-performance">
       <summary>
         <span class="acc-left"><span class="acc-title">Performance Manager</span></span>
         <span class="acc-meta mono" id="pm-summary">Manual</span>
@@ -409,7 +409,7 @@
     <details class="acc" id="acc-diag">
       <summary>
         <span class="acc-left"><span class="acc-title">Diagnostics &amp; Logs</span></span>
-        <span class="acc-meta mono" id="sum-diag">Logs &middot; Advanced &middot; Probe</span>
+        <span class="acc-meta mono" id="sum-diag">Logs</span>
       </summary>
       <div class="acc-body">
         <div class="diag-bar">
@@ -440,7 +440,7 @@
         </div>
         <pre class="log-box mono" id="log-output">Open this section to load logs.</pre>
 
-        <details class="acc-sub sub-acc" id="acc-advanced">
+        <details class="acc-sub sub-acc hidden" id="acc-advanced">
           <summary>
             <span class="acc-left"><span>Advanced / Dev</span></span>
             <span class="acc-meta mono" id="sum-adv">MV 1.0 / 1.0</span>
@@ -542,7 +542,7 @@
           </div>
         </details>
 
-        <details class="acc-sub sub-acc" id="acc-probe">
+        <details class="acc-sub sub-acc hidden" id="acc-probe">
           <summary>
             <span class="acc-left"><span>Auto-Probe &amp; Profiles</span></span>
             <span class="acc-meta mono" id="probe-status-pill">idle</span>
@@ -633,7 +633,7 @@
   </div>
 </div>
 
-<p class="credit">CrimsonFX 08.1. Unofficial, not affiliated with Pearl Abyss. Based on Prism5 by HSgod, with sensor and fan code from PrefBar by X1NONs. GPL-3.0.</p>
+<p class="credit">CrimsonFX 12. Unofficial, not affiliated with Pearl Abyss. Based on Prism5 by HSgod, MOTION method by Sword (ps5-fgng), with sensor and fan code from PrefBar by X1NONs. GPL-3.0.</p>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script src="/app.js"></script>
 </body>

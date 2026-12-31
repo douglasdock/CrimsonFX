@@ -107,7 +107,7 @@ static OPTI_TEST_NOINLINE void test_embedded_profiles_and_resolution(void) {
         "upscaler = fsr31_sharp\n"
         "rcas_sharpness = 0.55\n";
 
-    assert(opti_profile_embedded_count() == 2u);
+    assert(opti_profile_embedded_count() == 1u);
 
     /* Any non-profiled PS5 game falls back cleanly to embedded wildcard default.ini */
     assert(opti_profile_resolve_for_title("PPSA07783", "/nonexistent_dir_opti", &prof) == 0);
@@ -124,9 +124,9 @@ static OPTI_TEST_NOINLINE void test_embedded_profiles_and_resolution(void) {
     assert(prof.is_wildcard == 1u);
 
     /* Grand Theft Auto VI (PPSA38500) */
-    assert(opti_profile_resolve_for_title("PPSA38500", "/nonexistent_dir_opti", &prof) == 0);
+    assert(opti_profile_resolve_for_title("PPSA38500", "tests/data", &prof) == 0);
     assert(strcmp(prof.id, "gta-vi") == 0);
-    assert(prof.is_embedded == 1u);
+    assert(prof.is_embedded == 0u);   /* vem de tests/data: o CrimsonFX nao leva este perfil */
     assert(prof.is_wildcard == 0u);
     assert(prof.preferred_adapter == (uint32_t)OPTI_ADAPTER_PROFILE);
     assert(prof.vtable_hook.enabled == 1u);
@@ -213,7 +213,7 @@ static OPTI_TEST_NOINLINE void test_ini_roundtrip_and_malformed_patch(void) {
         "offset = 0x100\n"
         "patch = 90 90 90 90\n";
 
-    assert(opti_profile_resolve_for_title("PPSA38500", "/nonexistent_dir_opti", &orig) == 0);
+    assert(opti_profile_resolve_for_title("PPSA38500", "tests/data", &orig) == 0);
     n = opti_profile_serialize_ini(&orig, buf, sizeof(buf));
     assert(n > 200);
     assert(opti_profile_parse_ini(buf, (size_t)n, &reparsed) == 0);
@@ -1245,7 +1245,6 @@ static OPTI_TEST_NOINLINE void test_embedded_profiles_integrity_and_wildcard_fal
         uint32_t    expected_pref;
         uint8_t     expected_wildcard;
     } k_cases[] = {
-        {"PPSA38500", "gta-vi",  "RAGE9", OPTI_ADAPTER_PROFILE, 0u},
         {"PPSA07783", "default", "Auto",  OPTI_ADAPTER_PSSR,    1u},
         {"PPSA34579", "default", "Auto",  OPTI_ADAPTER_PSSR,    1u},
         {"PPSA03974", "default", "Auto",  OPTI_ADAPTER_PSSR,    1u},
@@ -1257,8 +1256,8 @@ static OPTI_TEST_NOINLINE void test_embedded_profiles_integrity_and_wildcard_fal
     size_t seen_tid_n = 0u;
     size_t i, j, k;
 
-    /* Exactly 2 embedded profiles ship inside prism5.elf: PPSA38500.ini + default.ini */
-    assert(opti_profile_embedded_count() == 2u);
+    /* Only default.ini ships inside the ELF */
+    assert(opti_profile_embedded_count() == 1u);
 
     /* Ensure every raw embedded INI parses cleanly with unique valid TitleIDs & zero rogue RVAs */
     for (i = 0u; i < opti_profile_embedded_count(); ++i) {
@@ -2057,7 +2056,7 @@ static OPTI_TEST_NOINLINE void test_universal_zero_ini_and_profile_adapter_routi
         int                conf = 0;
         const OptiAdapter *sel;
 
-        assert(opti_profile_resolve_for_title(k_games[i].title_id, "/nonexistent_dir_opti", &prof) == 0);
+        assert(opti_profile_resolve_for_title(k_games[i].title_id, "tests/data", &prof) == 0);
         assert(strcmp(prof.id, k_games[i].expected_id) == 0);
         assert(prof.is_wildcard == k_games[i].expected_wildcard);
 

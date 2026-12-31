@@ -4,6 +4,7 @@
 #include <string.h>
 #include "loader/crimson.h"
 #include "loader/crimson_patch.h"
+#include "loader/cfx_tap.h"
 #include "webui/http_server.h"
 #include "core/core_internal.h"
 
@@ -24,7 +25,8 @@ static int f_rd(int p, uint64_t va, void *d, size_t n) {
     va -= 0x400000;
     for (int i = 0; i < NBLOCK; i++) if (va == BLOCK[i].at) { CHECK(n == 8); memcpy(d, mem[i], 8); return 0; }
     const void *s = va == G->dims ? (void *)&V.w : va == G->outw ? (void *)&V.ow : va == G->outh ? (void *)&V.oh : va == G->applied ? (void *)&V.mode : va == G->hint ? (void *)&V.hint : NULL;
-    CHECK(s); memcpy(d, s, n); return 0;
+    if (!s) { CHECK(va == TAP_CALL && n == 8); s = tap_was; }   /* coletor desligado: so confere a chamada */
+    memcpy(d, s, n); return 0;
 }
 static int f_wr(int p, uint64_t va, const uint8_t a[8], const uint8_t b[8]) {
     va -= 0x400000;
@@ -38,14 +40,14 @@ static int f_wr(int p, uint64_t va, const uint8_t a[8], const uint8_t b[8]) {
 }
 static char last[200];
 static int invites;
-static void f_say(const char *m) { snprintf(last, sizeof last, "%s", m); invites += !!strstr(m, "Choose 4K"); says++; }
+static void f_say(const char *m) { snprintf(last, sizeof last, "%s", m); invites += !!strstr(m, "BALANCED confirmed"); says++; }
 static void f_log(const char *m) { (void)m; }
 static const OptiCrimsonOps OPS = {f_find, f_alive, f_check, f_rd, f_wr, f_say, f_log};
 
 static void code(int k) { for (int i = 0; i < NBLOCK; i++) memcpy(mem[i], BLOCK[i].v[k], 8); }
 static int is(int k) { for (int i = 0; i < NBLOCK; i++) if (memcmp(mem[i], BLOCK[i].v[k], 8)) return 0; return 1; }
 static int run(int ms, int att) { int d = 0; for (int i = 0; i < ms; i += 100) { now += 100; d += opti_crimson_tick(&OPS, att, now); } return d; }
-static OptiCrimsonInfo I(void) { OptiCrimsonInfo x; opti_crimson_info(&x); CHECK(x.gate == (x.state == CR_ON || x.state == CR_PERF)); return x; }
+static OptiCrimsonInfo I(void) { OptiCrimsonInfo x; opti_crimson_info(&x); CHECK(x.gate == (x.state == CR_ON || x.state == CR_PERF || x.state == CR_READY || x.state == CR_QUAL)); return x; }
 static void eq(void)   { V = (struct view){2272, 1280, 3840, 2160, 3, 0x41f00000}; }
 static void perf(void) { V = (struct view){1920, 1080, 3840, 2160, 4, 0x41a00000}; }
 static void perfq(void){ V = (struct view){1704, 960, 2560, 1440, 2, 0x41a00000}; }
@@ -89,9 +91,9 @@ static void machine(void) {
     CHECK(!opti_crimson_request(UHD, 0, 0)); orig_perf(); run(1000, 0); CHECK(I().state == CR_NEED_EQ && !writes);
     eq(); run(4000, 0); CHECK(!writes); run(3000, 0); CHECK(I().state == CR_MENU && is(UHD));   /* o pedido espera o Equilibrado */
     /* escolher antes: com o jogo fechado, carregando ou em Desempenho; a ultima escolha vale; Desligado cancela */
-    fresh(); pid = 0; CHECK(!opti_crimson_request(QHD, 0, 0)); run(5000, 0); pid = 42; orig_perf(); run(20000, 0); CHECK(I().state == CR_NEED_EQ && !writes);
+    fresh(); pid = 0; CHECK(!opti_crimson_request(QHD, 0, 0)); run(5000, 0); pid = 42; orig_perf(); run(20000, 0); CHECK(I().state == CR_PERF && I().gate && !writes);   /* escolha guardada nao trava o gerador */
     { char j[400]; opti_crimson_json(j, sizeof j); CHECK(strstr(j, "\"plan\":\"1440\"")); }
-    CHECK(!opti_crimson_request(UHD, 0, 0)); run(1000, 0); CHECK(!opti_crimson_request(QHD, 0, 0)); run(1000, 0); eq(); run(7000, 0); CHECK(I().state == CR_MENU && is(QHD));
+    CHECK(!opti_crimson_request(UHD, 0, 0)); run(1000, 0); CHECK(!opti_crimson_request(QHD, 0, 0)); run(1000, 0); eq(); run(9000, 0); CHECK(I().state == CR_MENU && is(QHD));
     perfq(); run(6000, 0); CHECK(I().state == CR_ON && says >= 2);
     fresh(); run(3000, 0); CHECK(!opti_crimson_request(UHD, 0, 0)); run(1000, 0); CHECK(!opti_crimson_request(ORIG, 0, 0)); run(30000, 0); CHECK(I().state == CR_READY && !writes);
     CHECK(opti_crimson_request(ORIG, 0, 0));
@@ -100,14 +102,21 @@ static void machine(void) {
     CHECK(!run(30000, 1) && I().gate); V.w = 0; CHECK(!run(1000, 1)); hd(); CHECK(!run(3000, 1) && I().gate);
     eq(); CHECK(run(3000, 1) == 1); CHECK(I().state == CR_NEED_EQ && !I().gate); hd(); run(6000, 1); CHECK(I().state == CR_PERF);
     CHECK(opti_crimson_request(UHD, 1, 0) && opti_crimson_request(UHD, 0, 1) && opti_crimson_request(ORIG, 0, 0));
-    CHECK(!opti_crimson_request(UHD, 0, 0)); CHECK(run(1000, 0) == 1); run(20000, 0); CHECK(I().state == CR_NEED_EQ && !I().gate && !writes);   /* 4K pedido: espera o Equilibrado */
-    eq(); run(7000, 0); CHECK(I().state == CR_MENU && is(UHD)); perf(); run(6000, 0); CHECK(I().state == CR_ON);
+    CHECK(!opti_crimson_request(UHD, 0, 0)); CHECK(!run(21000, 0)); CHECK(I().state == CR_PERF && I().gate && !writes);   /* 4K pedido: espera o Equilibrado, sem travar o gerador */
+    eq(); run(9000, 0); CHECK(I().state == CR_MENU && is(UHD)); perf(); run(6000, 0); CHECK(I().state == CR_ON);
     CHECK(!opti_crimson_request(ORIG, 0, 0)); run(1000, 0); CHECK(is(ORIG) && !I().gate && strstr(last, "turned off")); hd(); run(6000, 0); CHECK(I().state == CR_PERF && strstr(last, "back to normal"));
     pid = 0; CHECK(run(1000, 0) == 1 && I().state == CR_NO_GAME);
     /* convite uma vez por abertura; depois de desligar, nunca */
     fresh(); invites = 0; run(12000, 0); CHECK(invites == 1); orig_perf(); run(2000, 0); eq(); run(8000, 0); CHECK(I().state == CR_READY && invites == 1);
     to_on(QHD); invites = 0; CHECK(!opti_crimson_request(ORIG, 0, 0)); run(1000, 0); eq(); run(8000, 0); CHECK(I().state == CR_READY && !invites && strstr(last, "back to normal"));
     fresh(); hd(); V.hint = 0x41f00000; run(30000, 0); CHECK(!I().gate);
+    /* Equilibrado e Qualidade originais liberam o gerador; com ele ligado, um instante estranho nao desliga */
+    fresh(); run(12000, 0); CHECK(I().state == CR_READY && I().gate && !writes); CHECK(!run(20000, 1)); V.w = 0; CHECK(!run(1000, 1)); eq(); CHECK(!run(3000, 1) && I().gate);
+    V = (struct view){2560, 1440, 3840, 2160, 2, 0x41f00000}; CHECK(run(3000, 1) == 1 && !I().gate); run(6000, 1); CHECK(I().state == CR_QUAL && I().gate); CHECK(!run(30000, 1) && I().gate && !writes);
+    eq(); run(3000, 1); CHECK(!I().gate); run(6000, 1); CHECK(I().state == CR_READY && I().gate && !writes);
+    /* 01.000.828: o Desempenho original sai em 4K; libera sem escrever, e volta depois de desligar o 1440p (caso visto no PS5) */
+    fresh(); perf(); run(12000, 0); CHECK(I().state == CR_PERF && I().gate && I().ow == 3840 && !writes); CHECK(!run(30000, 1) && I().gate); eq(); run(3000, 1); CHECK(!I().gate);
+    to_on(QHD); CHECK(!opti_crimson_request(ORIG, 0, 0)); run(1000, 0); CHECK(is(ORIG)); run(20000, 0); CHECK(!I().gate); eq(); run(8000, 0); CHECK(I().state == CR_READY); perf(); run(9000, 0); CHECK(I().state == CR_PERF && I().gate);
     /* sobrou de outra abertura: limpa, mantem a escolha e aplica no Equilibrado */
     fresh(); code(UHD); CHECK(!opti_crimson_request(QHD, 0, 0)); run(30000, 0); CHECK(I().state == CR_MENU && is(QHD));
     /* gerador ainda segurando: espera */
@@ -169,11 +178,12 @@ int main(void) {
     w.shm = shm;
     w.callbacks.fg_allowed = w_fg; w.callbacks.crimson_json = w_js; w.callbacks.crimson_request = w_rq; w.callbacks.game_open = w_open;
     CHECK((srv = opti_webui_create_headless(&w)) != NULL);
-    fresh(); run(12000, 0);
-    CHECK(http(srv, "GET", "/api/status", "") == 200 && strstr(R.body, "\"game_open\":true") && strstr(R.body, "\"crimson\":{\"state\":\"ready\",\"target\":\"off\",\"gate\":false"));
-    CHECK(R.body[strlen(R.body) - 1] == '}');
+    fresh(); run(3000, 0);
     CHECK(http(srv, "POST", "/api/config", "{\"fg_mode\":\"lsfg4\"}") == 409);
     CHECK(http(srv, "POST", "/api/config", "{\"fg_mode\":\"fsr3_fg\"}") == 409);
+    run(9000, 0);
+    CHECK(http(srv, "GET", "/api/status", "") == 200 && strstr(R.body, "\"game_open\":true") && strstr(R.body, "\"crimson\":{\"state\":\"ready\",\"target\":\"off\",\"gate\":true"));
+    CHECK(R.body[strlen(R.body) - 1] == '}');
     CHECK(http(srv, "GET", "/api/crimson", "") == 405 && http(srv, "POST", "/api/crimson", "8k") == 409 && http(srv, "POST", "/api/crimson", "") == 409);
     CHECK(http(srv, "POST", "/api/crimson", "4k") == 200); run(1000, 0); CHECK(is(UHD));
     CHECK(http(srv, "POST", "/api/config", "{\"fg_mode\":\"lsfg4\"}") == 409);

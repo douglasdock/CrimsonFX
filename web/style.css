@@ -691,3 +691,5 @@ body{background:transparent}
 .applyrow .btn-primary{min-width:110px}
 .applyrow{flex-wrap:wrap;gap:8px}
 .choice{display:flex;flex-direction:column;justify-content:flex-start}
+
+#fg-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }

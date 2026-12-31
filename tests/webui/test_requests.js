@@ -466,7 +466,7 @@ async function run() {
 
   {
     const st = { config: { fg_mode: "off" } };
-    const F = new Function("state", ["crimsonName", "crimsonLive", "crimsonLeftOld", "crimsonSteps", "crimsonAllowed", "packFits", "packNote", "packUsable", "fanLive"].map(extract).join("\n") +
+    const F = new Function("state", ["crimsonName", "isOrig", "perfName", "crimsonLive", "crimsonLeftOld", "crimsonSteps", "crimsonAllowed", "packFits", "packNote", "packUsable", "fanLive"].map(extract).join("\n") +
       js1("packLabel") + "return {crimsonLive,crimsonSteps,crimsonAllowed,packFits,packNote,packLabel,packUsable,fanLive};")(st);
     const mk = (state, target, o) => ({ crimson: Object.assign({ state, target, gate: state === "on", note: "", locked: false, render: "1x1", output: "2x2", left: 100 }, o), hw: { pack: "3840x2160" } });
     const A = (s) => ["off", "1440", "4k"].map((v) => +F.crimsonAllowed(s, v)).join("");
@@ -494,10 +494,11 @@ const S = (st1, t, o) => F.crimsonSteps(mk(st1, t, o).crimson).map(Number).join(
     assert.strictEqual(F.crimsonLive(mk("need_eq", "off", { note: "off", render: "2272x1280", output: "3840x2160" }).crimson)[0], "");
     assert.strictEqual(A(mk("perf", "off")), "011");
     assert.strictEqual(F.crimsonLive(mk("perf", "off").crimson)[0], "ok");
-    { const q = mk("perf", "off"); assert.ok(!F.packFits(q) && F.packUsable(q, { h: 1080 }) && !F.packUsable(q, { h: 2160 })); q.hw.pack = "1920x1080"; assert.ok(F.packFits(q)); }
+    { const q = mk("perf", "off"); q.crimson.output = "1920x1080"; assert.ok(!F.packFits(q) && F.packUsable(q, { h: 1080 }) && !F.packUsable(q, { h: 2160 })); q.hw.pack = "1920x1080"; assert.ok(F.packFits(q)); }
+    { const q = mk("perf", "off"); q.crimson.output = "3840x2160"; q.hw.pack = "1920x1080"; assert.ok(!F.packFits(q) && F.packUsable(q, { h: 2160 }) && !F.packUsable(q, { h: 1080 })); q.hw.pack = "3840x2160"; assert.ok(F.packFits(q)); assert.ok(/4K/.test(F.crimsonLive(q.crimson)[1])); }
     assert.ok(F.packFits(mk("on", "4k")) && !F.packFits(mk("on", "1440")));
     assert.strictEqual(F.packLabel({ h: 2160, flow: 50 }), "4K 50%");
-    assert.ok(F.packUsable(mk("on", "1440"), { h: 1440 }) && !F.packUsable(mk("on", "1440"), { h: 2160 }) && !F.packUsable(mk("ready", "off"), { h: 1080 }));
+    assert.ok(F.packUsable(mk("on", "1440"), { h: 1440 }) && !F.packUsable(mk("on", "1440"), { h: 2160 }) && !F.packUsable(mk("need_eq", "off"), { h: 1080 }));
     assert.strictEqual(F.fanLive({ fan: 80, fan_now: 80, fan_ok: true })[0], "ok");
     assert.strictEqual(F.fanLive({ fan: 0, fan_now: 0, fan_ok: true, fan_hot: true })[0], "warn");
   }

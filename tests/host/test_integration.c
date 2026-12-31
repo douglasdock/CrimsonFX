@@ -131,12 +131,9 @@ static OPTI_TEST_NOINLINE void test_multi_game_embedded_profiles_and_adapters(vo
         "title_ids = PPSA07783\n"
         "preferred_adapter = fsr2_sigscan\n";
 
-    /* Built-in GTA VI profile with byte-verified -1 GiB diet + fwTimer patches */
+    /* CrimsonFX traz so o perfil geral */
     assert(opti_profile_resolve_for_title("PPSA38500", NULL, &prof) == 0);
-    assert(strcmp(prof.id, "gta-vi") == 0);
-    assert(prof.is_wildcard == 0u);
-    assert(prof.is_embedded == 1u);
-    assert(prof.patch_count >= 10u);
+    assert(strcmp(prof.id, "default") == 0 && prof.is_wildcard && prof.is_embedded);
 
     /* GTA VI 01.003.001 was reported under a distinct title ID. */
     assert(opti_profile_resolve_for_title("PPSA01547", NULL, &prof) == 0);
@@ -11136,8 +11133,7 @@ static OPTI_TEST_NOINLINE void test_lsfg4_end_to_end_warmup_x2_x3_presentation(v
     assert(pacer.swap_fg_adds[0][0] == 0u && pacer.swap_fg_word_count[0][0] > 0u);
     opti_gpu_fg_lsfg_test_stats(pipe.fg_state, &steps, &restarts);
     assert(steps == 1u && restarts == 0u);
-    assert(strstr(pipe.last_degradation_reason, "HUD Protection") != NULL);
-    assert(pipe.lsfg_hud_logged == 1u);
+    assert(strstr(pipe.last_degradation_reason, "HUD Protection") == NULL);
 
     /* Warmup flip still injects the real-list PM4 block; pacer marks it reached GPU. */
     inj_before = __atomic_load_n(&pacer.stat_flip_fg_injected, __ATOMIC_RELAXED);

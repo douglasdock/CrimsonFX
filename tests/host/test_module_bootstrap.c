@@ -2691,6 +2691,7 @@ static OPTI_TEST_NOINLINE void test_module_compile_heap_and_worker_stack(void) {
         assert(opti_module_heap_select_tier(0u, 0, &total_b, &large_b) == 64u);
         assert(total_b == OPTI_MOD_HEAP_TOTAL_BYTES && large_b == OPTI_MOD_HEAP_LARGE_BYTES);
         /* Abundant >= 450 MiB -> 64 MiB */
+        assert(opti_module_heap_select_tier(UINT64_C(2000) << 20, 1, &total_b, &large_b) == 128u && total_b == OPTI_MOD_HEAP_BIG_TOTAL_BYTES);
         assert(opti_module_heap_select_tier(UINT64_C(512) << 20, 1, &total_b, &large_b) == 64u);
         assert(total_b == OPTI_MOD_HEAP_TOTAL_BYTES && large_b == OPTI_MOD_HEAP_LARGE_BYTES);
         /* Tight Base PS5 160..449 MiB -> 40 MiB compact (32 large + 8 arena) */

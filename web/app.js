@@ -40,7 +40,8 @@
     "This game version is not supported. Nothing was changed.": "Esta versão do jogo não é suportada. Nada foi alterado.",
     "The game could not be restored. Close it and restart the PS5.": "Não consegui voltar o jogo ao original. Feche o jogo e reinicie o PS5.",
     "Game found, loading...": "Jogo encontrado, carregando...",
-    "Off: original Balanced mode. Choose 1440p or 4K if you want it.": "Desligado: modo Equilibrado original. Escolha 1440p ou 4K, se quiser.",
+    "Game original, nothing changed (Balanced). Generators unlocked.": "Original do jogo, nada alterado (Equilibrado). Geradores liberados.",
+    "Game original, nothing changed (Quality). Generators unlocked.": "Original do jogo, nada alterado (Qualidade). Geradores liberados.",
     "An older change was cleaned up. Go to Quality, then back to Balanced.": "Uma mudança antiga foi limpa. Vá para Qualidade e volte para Equilibrado.",
     "Time ran out, so it was turned off. Go to Quality, then back to Balanced.": "Passou o tempo e foi desligado. Vá para Qualidade e volte para Equilibrado.",
     "The change failed and was undone. Set the game to Balanced to try again.": "A troca falhou e foi desfeita. Coloque em Equilibrado para tentar de novo.",
@@ -54,7 +55,7 @@
     "pace generated frames": "regula os quadros gerados",
     "HUD Protection": "Proteger o HUD",
     "Edge polish": "Polir bordas",
-    "FSR 3.1 only: cleaner edges when the camera turns": "só no FSR 3.1: bordas mais limpas ao girar a câmera",
+    "FSR 3.1 only: cleaner edges and texts when the camera turns": "só no FSR 3.1: bordas e textos mais limpos ao girar a câmera",
     "resolution OFF": "resolução desligada",
     "options": "opções",
     "Make your LSFG 4 file (needs your own copy of Lossless Scaling)": "Gerar o seu arquivo do LSFG 4 (precisa ter o seu próprio Lossless Scaling)",
@@ -87,14 +88,15 @@
     "Generators unlock when 1440p or 4K is working.": "Os geradores liberam quando 1440p ou 4K estiver funcionando.",
     "Look for files again": "Procurar de novo",
     "Folder checked": "Pasta conferida",
-    "Original Performance, 1080p. Generators unlocked. For a better picture, follow the 3 steps above.": "Desempenho original, 1080p. Geradores liberados. Para uma imagem melhor, siga os 3 passos acima.",
-    "Set the game to Performance to unlock the generators, or turn on a better picture:": "Coloque o jogo em Desempenho para liberar os geradores, ou ligue uma imagem melhor:",
+    "Game original, nothing changed (Performance, 1080p). Generators unlocked.": "Original do jogo, nada alterado (Desempenho, 1080p). Geradores liberados.",
+    "Game original, nothing changed (Performance, 4K). Generators unlocked.": "Original do jogo, nada alterado (Desempenho, 4K). Geradores liberados.",
+    "Wait 5 seconds in any graphics mode of the game to unlock the generators.": "Espere 5 segundos em qualquer modo gráfico do jogo para liberar os geradores.",
     "to use it, leave the resolution OFF and set the game to Performance": "para usar, deixe a resolução desligada e o jogo em Desempenho",
     "Turn on 1440p": "Ligar 1440p",
     "Turn on 4K": "Ligar 4K",
     "Free memory shows with a generator ON": "A memória livre aparece com um gerador ligado",
-    "Set the game to Performance first.": "Coloque o jogo em Desempenho primeiro.",
-    "1080p, game original": "1080p, jogo original",
+    "Wait 5 seconds in the game, then choose the generator.": "Espere 5 segundos no jogo e depois escolha o gerador.",
+    "Game original": "Original do jogo",
     "The file must be the same size as the resolution above. CrimsonFX picks it for you.": "O arquivo precisa ser do mesmo tamanho da resolução escolhida acima. O CrimsonFX escolhe para você.",
     "Kept for other resolutions": "Guardados para outras resoluções",
     "not used by CrimsonFX": "não é usado pelo CrimsonFX",
@@ -126,6 +128,11 @@
     "Up to 63 sampled frame intervals. 1% low is estimated from p99. Missing samples and partial capture cannot establish latency. GPU times are last available totals.": "Até 63 intervalos de quadro. O 1% mais baixo é estimado. Os tempos da GPU são os últimos medidos.",
     "Monitoring": "Monitorando",
     "No generated frames measured": "Nenhum quadro gerado medido",
+    "Generators unlocked in 1080p. 4K is saved: turn the generator OFF and go to Balanced to use it.": "Geradores liberados em 1080p. O 4K está guardado: desligue o gerador e vá para o Equilibrado para usar.",
+    "Generators unlocked in 4K. 4K is saved: turn the generator OFF and go to Balanced to use it.": "Geradores liberados em 4K. O 4K está guardado: desligue o gerador e vá para o Equilibrado para usar.",
+    "Generators unlocked in 1080p. 1440p is saved: turn the generator OFF and go to Balanced to use it.": "Geradores liberados em 1080p. O 1440p está guardado: desligue o gerador e vá para o Equilibrado para usar.",
+    "Generators unlocked in 4K. 1440p is saved: turn the generator OFF and go to Balanced to use it.": "Geradores liberados em 4K. O 1440p está guardado: desligue o gerador e vá para o Equilibrado para usar.",
+    "The game's own motion": "Movimento do próprio jogo",
     "Report": "Relatório",
     "This session": "Esta sessão",
     "View full report": "Ver relatório completo",
@@ -142,7 +149,7 @@
     "Not found": "Não encontrado",
     "Version": "Versão",
     "Diagnostics & Logs": "Diagnóstico e registros",
-    "Logs · Advanced · Probe": "Registros e avançado",
+    "Logs": "Registros",
     "Log Level": "Nível",
     "All": "Todos",
     "Info": "Info",
@@ -172,13 +179,13 @@
     "Close the game to turn off CrimsonFX": "Feche o jogo para desligar o CrimsonFX",
     "Turn off CrimsonFX? To use it again, send the ELF.": "Desligar o CrimsonFX? Para usar de novo, envie a ELF.",
     "CrimsonFX is off. Send the ELF again to use it.": "CrimsonFX desligado. Envie a ELF de novo para usar.",
-    "Turn on 4K or 1440p and confirm Performance first.": "Ligue 4K ou 1440p e confirme o Desempenho primeiro.",
+    "Wait 5 seconds in the game first, then choose the generator.": "Espere 5 segundos no jogo antes de escolher o gerador.",
     "Turn frame generation off before changing the resolution.": "Desligue o gerador antes de mudar a resolução.",
     "Turn frame generation off and wait 5 seconds, then change the resolution.": "Desligue o gerador, espere 5 segundos e mude a resolução.",
     "Fan: choose Auto or 55 to 85.": "Ventoinha: escolha Auto ou de 55 a 85.",
-    "CrimsonFX 08.1. Unofficial, not affiliated with Pearl Abyss. Based on Prism5 by HSgod, with sensor and fan code from PrefBar by X1NONs. GPL-3.0.": "CrimsonFX 08.1. Não oficial, sem ligação com a Pearl Abyss. Baseado no Prism5, do HSgod, com sensores e ventoinha do PrefBar, do X1NONs. GPL-3.0."
+    "CrimsonFX 12. Unofficial, not affiliated with Pearl Abyss. Based on Prism5 by HSgod, MOTION method by Sword (ps5-fgng), with sensor and fan code from PrefBar by X1NONs. GPL-3.0.": "CrimsonFX 12. Não oficial, sem ligação com a Pearl Abyss. Baseado no Prism5, do HSgod, método do MOTION do Sword (ps5-fgng), com sensores e ventoinha do PrefBar, do X1NONs. GPL-3.0."
     };
-  var R = [["^(\\S+) is ready\\. Go to Balanced, then back to Performance: (\\d+) s left$", "$1 pronto. Vá para Equilibrado e depois volte para Desempenho: faltam $2 s"], ["^fan (\\d+.C)$", "ventoinha $1"], ["^Connected :(\\d+)$", "Conectado :$1"], ["^Working: (\\d+x\\d+) to (\\d+x\\d+)$", "Funcionando: $1 para $2"], ["^(\\d+x\\d+) to (\\d+x\\d+)$", "$1 para $2"], ["^(\\S+) is ready\\. Switch to Performance in the game menu: (\\d+) s left$", "$1 pronto. Troque para Desempenho no menu do jogo: faltam $2 s"], ["^(\\S+) is paused: the game left Performance\\. Generator turned off\\.$", "$1 em pausa: o jogo saiu do Desempenho. Gerador desligado."], ["^Working: speeds up at (.+)$", "Funcionando: acelera em $1"], ["^Applying (.+)$", "Aplicando $1"], ["^Fan: (.+)$", "Ventoinha: $1"], ["^No LSFG 4 file for (\\S+) yet\\. Send one below, or use FSR 3\\.1 FG\\.$", "Ainda não há arquivo do LSFG 4 para $1. Envie um abaixo ou use o FSR 3.1 FG."], ["^(\\S+) chosen\\. Now open the game in Balanced$", "$1 escolhido. Agora abra o jogo em Equilibrado"], ["^(\\S+) chosen\\. Now set the game to Balanced and wait 5 seconds$", "$1 escolhido. Agora coloque o jogo em Equilibrado e espere 5 segundos"], ["^to use it, change the resolution to (\\S+)$", "para usar, mude a resolução para $1"], ["^Almost off: the picture is still (\\S+)\\. Switch the graphics mode in the game menu\\.$", "Quase desligado: a imagem ainda está em $1. Troque o modo gráfico no menu do jogo."], ["^In use: (.+)$", "Em uso: $1"], ["^Not recognized: (\\d+)\\. Use files made for 1440p or 4K with Lossless Scaling 3\\.3\\.0\\.0\\.$", "Não reconhecidos: $1. Use arquivos de 1440p ou 4K gerados com o Lossless Scaling 3.3.0.0."], ["^Real ([\\d.]+) . Gen ([\\d.]+)$", "Real $1, gerado $2"], ["^(\\d+) MiB free$", "$1 MiB livres"], ["^(.*)Game buffer (.*)$", "$1Imagem do jogo $2"]].map(function (r) { return [new RegExp(r[0]), r[1]]; });
+  var R = [["^(\\S+) is ready\\. Go to Balanced, then back to Performance: (\\d+) s left$", "$1 pronto. Vá para Equilibrado e depois volte para Desempenho: faltam $2 s"], ["^fan (\\d+.C)$", "ventoinha $1"], ["^Connected :(\\d+)$", "Conectado :$1"], ["^Working: (\\d+x\\d+) to (\\d+x\\d+)$", "Funcionando: $1 para $2"], ["^Performance, game original: (\\d+x\\d+) to (\\d+x\\d+)$", "Desempenho, original do jogo: $1 para $2"], ["^Balanced, game original: (\\d+x\\d+) to (\\d+x\\d+)$", "Equilibrado, original do jogo: $1 para $2"], ["^Quality, game original: (\\d+x\\d+) to (\\d+x\\d+)$", "Qualidade, original do jogo: $1 para $2"], ["^Image: (\\d+x\\d+) to (\\d+x\\d+)$", "Imagem: $1 para $2"], ["^(CrimsonFX \\S+): (\\d+x\\d+) to (\\d+x\\d+)$", "$1: $2 para $3"], ["^(\\S+) is ready\\. Switch to Performance in the game menu: (\\d+) s left$", "$1 pronto. Troque para Desempenho no menu do jogo: faltam $2 s"], ["^(\\S+) is paused: the game left Performance\\. Generator turned off\\.$", "$1 em pausa: o jogo saiu do Desempenho. Gerador desligado."], ["^Working: speeds up at (.+)$", "Funcionando: acelera em $1"], ["^Applying (.+)$", "Aplicando $1"], ["^Fan: (.+)$", "Ventoinha: $1"], ["^No LSFG 4 file for (\\S+) yet\\. Send one below, or use FSR 3\\.1 FG\\.$", "Ainda não há arquivo do LSFG 4 para $1. Envie um abaixo ou use o FSR 3.1 FG."], ["^(\\S+) chosen\\. Now open the game in Balanced$", "$1 escolhido. Agora abra o jogo em Equilibrado"], ["^(\\S+) chosen\\. Now set the game to Balanced and wait 5 seconds$", "$1 escolhido. Agora coloque o jogo em Equilibrado e espere 5 segundos"], ["^to use it, change the resolution to (\\S+)$", "para usar, mude a resolução para $1"], ["^Almost off: the picture is still (\\S+)\\. Switch the graphics mode in the game menu\\.$", "Quase desligado: a imagem ainda está em $1. Troque o modo gráfico no menu do jogo."], ["^In use: (.+)$", "Em uso: $1"], ["^Not recognized: (\\d+)\\. Use files made for 1440p or 4K with Lossless Scaling 3\\.3\\.0\\.0\\.$", "Não reconhecidos: $1. Use arquivos de 1440p ou 4K gerados com o Lossless Scaling 3.3.0.0."], ["^Real ([\\d.]+) . Gen ([\\d.]+)$", "Real $1, gerado $2"], ["^(\\d+) MiB free$", "$1 MiB livres"], ["^(.*)Game buffer (.*)$", "$1Imagem do jogo $2"]].map(function (r) { return [new RegExp(r[0]), r[1]]; });
   var lang = "en", orig = typeof WeakMap === "function" ? new WeakMap() : null, chosen = false;
   function tr(t) {
     var k = t.trim(), v = null, i;
@@ -1258,7 +1265,7 @@
 
   function isMotionAllowed() {
     var s = state.status || {};
-    return !!(s.adapter === "profile" || Number(s.adapter_id) === 1);
+    return !!s.motion_ok;
   }
 
   function updateFgMotionVisibility() {
@@ -1268,19 +1275,19 @@
     var showMotion = isMotionAllowed();
     var fgGrid = $("fg-choices");
     if (fgGrid) {
-      fgGrid.className = "choice-grid " + (showMotion ? "choice-3" : "choice-2");
+      fgGrid.className = "choice-grid choice-2";
       var btn = fgGrid.querySelector('[data-fg="motion"]');
       if (btn) {
         btn.hidden = !showMotion;
         btn.classList.toggle("hidden", !showMotion);
-        btn.disabled = (!showMotion) || (injected && !s.fg_ready);
+        btn.disabled = !showMotion || !(s.crimson && s.crimson.gate) || (injected && !s.fg_ready);
         btn.title = showMotion ? "" : "Requires verified native game profile";
       }
     }
     var effMode = (!showMotion && c.fg_mode === "motion" && c.fg_mode !== "lsfg4") ? "fsr3_fg" : (c.fg_mode || "off");
     setActiveButtons("fg-choices", "data-fg", effMode);
     $("fg-lag-row").classList.toggle("hidden", effMode === "off");
-    $("fg-hud-row").classList.toggle("hidden", effMode === "off");
+    $("fg-hud-row").classList.add("hidden");   /* cada gerador ja cuida dos textos sozinho */
     var lsfgHudUnsupported = (effMode === "lsfg4");
     if ($("cfg-hud")) $("cfg-hud").disabled = lsfgHudUnsupported;
     $("fg-hud-row").classList.toggle("disabled", lsfgHudUnsupported);
@@ -1289,11 +1296,11 @@
         ? "not supported for LSFG 4 \u00b7 saved for other generators"
         : "keep static details stable";
     }
-    if ($("fg-lsfg-hud-note")) $("fg-lsfg-hud-note").classList.toggle("hidden", !lsfgHudUnsupported);
+    if ($("fg-lsfg-hud-note")) $("fg-lsfg-hud-note").classList.add("hidden");
     var gta = effMode !== "off" && s.title_id === "PPSA38500" &&
       (s.console_model_id === 1 || s.console_model_id === 2);
     $("fg-edge-row").classList.toggle("hidden", effMode !== "fsr3_fg");
-    $("fg-adaptive-row").classList.toggle("hidden", c.fg_mode !== "fsr3_fg" || !s.title_id);
+    $("fg-adaptive-row").classList.toggle("hidden", c.fg_mode !== "fsr3_fg" || !s.title_id || (!c.adaptive_fg && !(s.display_refresh_hz > 60)));
     $("fg-lag-test-row").classList.toggle("hidden", effMode !== "fsr3_fg" || !s.title_id);
     $("gta-hud-row").classList.toggle("hidden", !gta || !$("cfg-hud").checked || lsfgHudUnsupported);
     if ($("btn-mult-x3")) $("btn-mult-x3").disabled = (effMode === "motion");
@@ -2333,12 +2340,28 @@
   /* CrimsonFX: o PS5 confere tudo de novo; aqui e so para mostrar o passo certo. [classe, texto] */
   function crimsonName(t) { return t === "1440" ? "1440p" : (t === "4k" ? "4K" : "OFF"); }
 
+  /* o Desempenho original sai em 1080p ou em 4K, conforme a versao do jogo */
+  function perfName(c) { return c.output === "3840x2160" ? "4K" : "1080p"; }
+
+  /* imagem original do jogo, com os geradores liberados */
+  function isOrig(c) { return c.state === "perf" || c.state === "ready" || c.state === "qual"; }
+
+  /* em que modo o jogo esta e se a imagem e a original dele ou a nossa */
+  function crimsonMode(c) {
+    if (c.state === "on") return c.target === "4k" ? "CrimsonFX 4K" : "CrimsonFX 1440p";
+    if (c.state === "perf") return "Performance, game original";
+    if (c.state === "ready" || (c.target === "off" && c.render === "2272x1280")) return "Balanced, game original";
+    if (c.state === "qual") return "Quality, game original";
+    return "Image";
+  }
+
   function crimsonLive(c) {
     var goal = crimsonName(c.target), plan = c.plan && c.plan !== "off" ? crimsonName(c.plan) : "";
     if (plan && c.state === "no_game") return ["warn", plan + " chosen. Now open the game in Balanced"];
     if (plan && (c.state === "loading" || c.state === "need_eq" || c.state === "ready")) return ["warn", plan + " chosen. Now set the game to Balanced and wait 5 seconds"];
     if (c.state === "on") return ["ok", "Working: " + c.render + " to " + c.output];
-    if (c.state === "perf") return ["ok", "Original Performance, 1080p. Generators unlocked. For a better picture, follow the 3 steps above."];
+    if (plan && c.state === "perf") return ["ok", "Generators unlocked in " + perfName(c) + ". " + plan + " is saved: turn the generator OFF and go to Balanced to use it."];
+    if (c.state === "perf") return ["ok", "Game original, nothing changed (Performance, " + perfName(c) + "). Generators unlocked."];
     if (c.state === "menu" && !crimsonLeftOld(c)) return ["warn", goal + " is ready. Go to Balanced, then back to Performance: " + c.left + " s left"];
     if (c.state === "menu") return ["warn", goal + " is ready. Switch to Performance in the game menu: " + c.left + " s left"];
     if (c.state === "left") return ["warn", goal + " is paused: the game left Performance. Generator turned off."];
@@ -2346,11 +2369,12 @@
     if (c.state === "error") return ["warn", "The game could not be restored. Close it and restart the PS5."];
     if (c.state === "no_game") return ["", "Waiting for the game..."];
     if (c.state === "loading") return ["", "Game found, loading..."];
-    if (c.state === "ready") return ["", "Off: original Balanced mode. Choose 1440p or 4K if you want it."];
+    if (c.state === "ready") return ["ok", "Game original, nothing changed (Balanced). Generators unlocked."];
+    if (c.state === "qual") return ["ok", "Game original, nothing changed (Quality). Generators unlocked."];
     if (c.note === "cleaned") return ["warn", "An older change was cleaned up. Go to Quality, then back to Balanced."];
     if (c.note === "timeout") return ["warn", "Time ran out, so it was turned off. Go to Quality, then back to Balanced."];
     if (c.note === "failed") return ["warn", "The change failed and was undone. Set the game to Balanced to try again."];
-    if (c.note === "off" && c.output !== "1920x1080" && c.render !== "2272x1280")
+    if (c.note === "off" && c.output === "2560x1440")
       return ["warn", "Almost off: the picture is still " + c.output + ". Switch the graphics mode in the game menu."];
     if (c.note === "off") return ["", "Off. Switch the graphics mode in the game menu to go back to normal."];
     return ["", "Off"];
@@ -2378,20 +2402,20 @@
 
   function packFits(s) {
     var p = s && s.hw && s.hw.pack, c = (s && s.crimson) || {};
-    return !!p && p === (c.state === "perf" ? "1920x1080" : (c.target === "1440" ? "2560x1440" : "3840x2160"));
+    return !!p && p === (isOrig(c) ? c.output : (c.target === "1440" ? "2560x1440" : "3840x2160"));
   }
 
   function packNote(s) {
-    if (!s.crimson.gate) return "Set the game to Performance to unlock the generators, or turn on a better picture:";
+    if (!s.crimson.gate) return "Wait 5 seconds in any graphics mode of the game to unlock the generators.";
     if (packFits(s)) return "";
-    return "No LSFG 4 file for " + (s.crimson.state === "perf" ? "1080p" : (s.crimson.target === "1440" ? "1440p" : "4K")) + " yet. Send one below, or use FSR 3.1 FG.";
+    return "No LSFG 4 file for " + (isOrig(s.crimson) ? perfName(s.crimson) : (s.crimson.target === "1440" ? "1440p" : "4K")) + " yet. Send one below, or use FSR 3.1 FG.";
   }
 
   function packLabel(p) { return (p.h === 2160 ? "4K" : p.h + "p") + " " + p.flow + "%"; }
 
   function packUsable(s, p) {
     var t = s.crimson.target;
-    return p.h === (t === "4k" ? 2160 : (t === "1440" ? 1440 : (s.crimson.state === "perf" ? 1080 : 0)));
+    return p.h === (t === "4k" ? 2160 : (t === "1440" ? 1440 : (isOrig(s.crimson) ? (perfName(s.crimson) === "4K" ? 2160 : 1080) : 0)));
   }
 
   function packSize(p) { return p.h === 2160 ? "4K" : p.h + "p"; }
@@ -2465,6 +2489,11 @@
     ["off", "4k", "1440"].forEach(function (k) {
       setChoiceDisabled("cr-choices", "data-cr", k, k !== shown && !crimsonAllowed(s, k));
     });
+    /* o 4K so muda algo na versao 01.000.568; nas novas o Desempenho original ja sai em 4K */
+    var k4 = !!c.k4 || shown === "4k", b4 = $("cr-choices").querySelector('[data-cr="4k"]');
+    if (b4) b4.classList.toggle("hidden", !k4);
+    $("cr-choices").classList.toggle("three", k4);
+    $("btn-quick-4k").classList.toggle("hidden", !k4);
     setActiveButtons("cr-choices", "data-cr", state.crPick || shown);
     $("sum-crimson").textContent = crimsonName(shown);
     var done = crimsonSteps(c), now = done.indexOf(false), li = $("cr-steps").children;
@@ -2493,7 +2522,7 @@
       $("hud-sys-sub").textContent = "Free memory shows with a generator ON";
       $("hud-diet").classList.add("hidden");
     }
-    $("hud-game-sub").textContent = c.state === "no_game" || c.render === "0x0" ? "--" : c.render + " to " + c.output;
+    $("hud-game-sub").textContent = c.state === "no_game" || c.render === "0x0" ? "--" : crimsonMode(c) + ": " + c.render + " to " + c.output;
     $("hud-temp").textContent = "CPU " + (h.cpu ? h.cpu + "\u00b0" : "--") + " SoC " + (h.soc ? h.soc + "\u00b0" : "--");
     $("hud-temp-sub").textContent = h.fan ? "Fan: " + h.fan + "\u00b0C" : "Fan: Auto";
     renderFan(h);
