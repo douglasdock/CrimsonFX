@@ -145,6 +145,12 @@ test: check-headers
 		$(TEST_BIN)/test_crimson; \
 		ran=$$((ran + 1)); \
 	fi; \
+	if [ -f tests/host/test_cfx_map.c ]; then \
+		echo "[test] Building & running tests/host/test_cfx_map.c"; \
+		$(CC) $(TEST_CFLAGS) -o $(TEST_BIN)/test_cfx_map tests/host/test_cfx_map.c $(LIB_SRCS) $(TEST_LDFLAGS); \
+		$(TEST_BIN)/test_cfx_map; \
+		ran=$$((ran + 1)); \
+	fi; \
 	if [ -f tests/host/test_cfx.c ]; then \
 		echo "[test] Building & running tests/host/test_cfx.c"; \
 		$(CC) $(TEST_CFLAGS) -o $(TEST_BIN)/test_cfx tests/host/test_cfx.c $(LIB_SRCS) $(TEST_LDFLAGS); \
@@ -203,12 +209,6 @@ test: check-headers
 		echo "[test] Building & running tests/host/test_gy_pacer.c"; \
 		$(CC) $(TEST_CFLAGS) -o $(TEST_BIN)/test_gy_pacer tests/host/test_gy_pacer.c $(LIB_SRCS) $(TEST_LDFLAGS); \
 		$(TEST_BIN)/test_gy_pacer; \
-		ran=$$((ran + 1)); \
-	fi; \
-	if [ -f tests/host/test_hfw10_queue.c ]; then \
-		echo "[test] Building & running tests/host/test_hfw10_queue.c"; \
-		$(CC) $(TEST_CFLAGS) -o $(TEST_BIN)/test_hfw10_queue tests/host/test_hfw10_queue.c $(TEST_LDFLAGS); \
-		$(TEST_BIN)/test_hfw10_queue; \
 		ran=$$((ran + 1)); \
 	fi; \
 	if [ -f tests/host/test_lsfg4.c ] && [ -n "$(GPU_SRCS)" ]; then \

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/badge/Download-CrimsonFX%2008.1-E2463F" alt="Baixar CrimsonFX 08.1"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/Download-CrimsonFX%2012-E2463F" alt="Baixar CrimsonFX 12"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licen%C3%A7a-GPL--3.0--or--later-7D2129" alt="Licença GPL-3.0-or-later"></a>
   <a href="https://github.com/HSgod/Prism5"><img src="https://img.shields.io/badge/Baseado%20em-Prism5-5A1720" alt="Baseado no Prism5"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/Read%20in-English-2A0B11" alt="Read in English"></a>
@@ -14,19 +14,20 @@
 Baseado no **[Prism5](https://github.com/HSgod/Prism5)**, de HSgod, o CrimsonFX concentra-se em um único jogo, reunindo controles de resolução, geração de quadros, refinamentos visuais e monitoramento de desempenho. É distribuído em um único arquivo ELF, com uma interface web própria e bilíngue.
 
 > [!WARNING]
-> **CrimsonFX 08.1 é uma versão alpha pública.** O projeto modifica o jogo em execução na memória e pode causar artefatos visuais, congelamentos ou travamentos do console. Salve seu progresso antes de testar. Trata-se de um projeto não oficial da comunidade, sem vínculo com a Sony ou a Pearl Abyss.
+> **CrimsonFX 12 é uma versão alpha pública.** O projeto modifica o jogo em execução na memória e pode causar artefatos visuais, congelamentos ou travamentos do console. Salve seu progresso antes de testar. Trata-se de um projeto não oficial da comunidade, sem vínculo com a Sony ou a Pearl Abyss.
 
 ## Funcionalidades
 
 | Recurso | Descrição |
 | --- | --- |
-| **Maior resolução de saída** | Alvos de saída de 1440p (2560 × 1440) ou 4K (3840 × 2160) no modo Desempenho, utilizando o upscaling do próprio jogo. |
+| **MOTION Frame Generation** | Geração de quadros 2× que usa os dados de movimento e profundidade do próprio jogo, com cuidado especial para textos e ícones da tela. Método do Sword ([ps5-fgng](https://github.com/Swordpdf/ps5-fgng)). Somente na versão 01.000.828 do jogo. |
+| **Saída em 1440p** | 2560 × 1440 no modo Desempenho, utilizando o upscaling do próprio jogo. Na versão 01.000.568 também aparece a opção 4K; na 01.000.828 o Desempenho original já sai em 4K. |
 | **FSR 3.1 Frame Generation** | Geração de quadros 2× integrada. |
-| **FSR 3.1 Edge Polish** | Refinamento experimental de bordas baseado em movimento, desenvolvido para reduzir artefatos de interpolação durante movimentos de câmera. |
+| **FSR 3.1 Edge Polish** | Refinamento experimental baseado em movimento, desenvolvido para reduzir artefatos de interpolação em bordas e textos durante movimentos de câmera. |
 | **LSFG 4** | Geração de quadros opcional do Lossless Scaling, com pacotes .ngp compatíveis fornecidos pelo usuário. |
 | **Métricas na tela (OSD)** | FPS reais e gerados, temperaturas da CPU e do SoC e resolução, com posição configurável na tela. Requer um gerador de quadros ativo. |
 | **Monitoramento térmico** | Leituras de temperatura e alvo ajustável da ventoinha (55–85 °C), com retorno automático descrito pelo projeto. Recomenda-se manter o controle automático original do console. |
-| **Verificações de compatibilidade** | Checagem da versão do jogo, geração de quadros restrita ao modo Desempenho e funcionalidades desativadas por padrão. |
+| **Verificações de compatibilidade** | Checagem da versão do jogo, geração de quadros nos modos originais Desempenho, Equilibrado e Qualidade após 5 segundos, e funcionalidades desativadas por padrão. |
 | **Painel web** | Português brasileiro e inglês, com relatórios de diagnóstico disponíveis para download. |
 
 Nos testes sintéticos realizados em PC, simulando movimentos de câmera, o refinamento experimental Edge Polish reduziu o erro médio de imagem em aproximadamente 50% em relação ao método original de comparação. Trata-se de um resultado preliminar em simulação, e não de uma melhoria visual de 50% medida durante o jogo no PS5.
@@ -51,11 +52,14 @@ Outras versões do jogo e do firmware, PS5 Pro e telas de 120 Hz ainda não fora
 
 ## Guia rápido
 
-1. Reinicie o PS5. Baixe o `CrimsonFX_08_1.elf` em [Releases](../../releases) e envie-o com seu carregador de payloads existente. O jogo pode estar aberto ou fechado.
+1. Reinicie o PS5. Baixe o `CrimsonFX_12.elf` em [Releases](../../releases) e envie-o com seu carregador de payloads existente. O jogo pode estar aberto ou fechado.
 2. Na mesma rede local confiável, abra `http://IP-DO-PS5:8568`. Não exponha essa interface à internet pública.
-3. Selecione **1440p** ou **4K** e pressione **Aplicar**.
-4. Nas configurações gráficas do jogo, altere para **Equilibrado**, aguarde 5 segundos e depois altere para **Desempenho**.
-5. Selecione o gerador de quadros desejado e pressione **Aplicar**. Se os quadros gerados não aparecerem, alterne o HDR uma vez nas configurações do PS5.
+3. Nas configurações gráficas do jogo, escolha **Equilibrado** e aguarde 5 segundos.
+4. Selecione **MOTION** e pressione **Aplicar**. Se os quadros gerados não aparecerem, alterne o HDR uma vez nas configurações do PS5.
+
+Essa é a configuração sugerida, e ela não altera a resolução do jogo.
+
+**Saída em 1440p (opcional):** desligue o gerador, selecione **1440p** e pressione **Aplicar**. No jogo, fique em **Equilibrado** por 5 segundos e depois altere para **Desempenho**. Em seguida, ligue o gerador de novo.
 
 **Para retornar às configurações gráficas originais:** desative a geração de quadros, desligue a opção de resolução e altere o modo gráfico nas configurações do jogo.
 
@@ -69,6 +73,10 @@ Não utilize o CrimsonFX simultaneamente com o Prism5 ou outro payload gráfico.
 | 1440p, FG desativado | ≈ 51–52 |
 | 4K + LSFG 4 | ≈ 30 reais + 30 gerados |
 | 1440p + FSR 3.1 FG | ≈ 30 reais + 30 gerados |
+| Equilibrado + MOTION | ≈ 30 reais + 30 gerados |
+| Qualidade + MOTION | ≈ 28 reais, 46 no total |
+
+O MOTION usou cerca de 2,8 ms de GPU por quadro no Equilibrado; o LSFG 4, cerca de 8,9 ms.
 
 Em uma sessão utilizando LSFG 4 com alvo de saída em 4K, a média reportada foi de **59,4 FPS**, com mínimo de **55,8 FPS**.
 
@@ -102,6 +110,9 @@ Crie um pacote compatível para cada resolução. As resoluções disponíveis n
 
 ## Limitações conhecidas
 
+- O MOTION ainda pode apresentar artefatos em volta do personagem e em ícones no instante em que surgem.
+- O MOTION funciona só em 2× e exige a versão 01.000.828 do jogo.
+- O modo Qualidade é pesado demais para manter 30 FPS reais, com qualquer gerador.
 - Folhagens, detalhes finos e movimentos rápidos de câmera ainda podem apresentar artefatos de interpolação.
 - As métricas na tela exigem um gerador de quadros ativo.
 - Algumas sessões podem precisar de uma alternância de HDR antes do início da geração de quadros.
@@ -114,7 +125,7 @@ O CrimsonFX é um projeto desenvolvido por hobby, com o objetivo de contribuir c
 
 - [ ] Métricas na tela independentes da geração de quadros.
 - [ ] Novos refinamentos de movimento e bordas do FSR 3.1.
-- [ ] Geração de quadros MOTION experimental, utilizando os dados de movimento do próprio jogo.
+- [ ] FSR 3.1 utilizando os dados de movimento do próprio jogo.
 - [ ] Atalhos pelo controle.
 - [ ] Testes em versões mais recentes do jogo, outros consoles e outras frequências de atualização.
 
@@ -126,8 +137,8 @@ No Linux ou WSL, dentro da pasta do repositório:
 
 ```bash
 make test
-bash scripts/build_crimsonfx08.sh --setup   # apenas na primeira vez
-bash scripts/build_crimsonfx08.sh
+bash scripts/build_crimsonfx.sh --setup   # apenas na primeira vez
+bash scripts/build_crimsonfx.sh
 ```
 
 Consulte [CHANGES.md](CHANGES.md) para um resumo das modificações realizadas em relação ao Prism5.
@@ -156,7 +167,8 @@ Um agradecimento especial ao **HSgod**, por disponibilizar publicamente o Prism5
 
 - **[HSgod](https://github.com/HSgod)** — [Prism5](https://github.com/HSgod/Prism5) e [ViceTuner](https://github.com/HSgod/ViceTuner).
 - **[X1NONs](https://github.com/X1NONs/PrefBar)** — PrefBar (GPL-3.0), contador de FPS, sensores e acesso à ventoinha; o PrefBar também credita [etaHEN](https://github.com/etaHEN/etaHEN), OnionHEN, PHU Games Tools e [Common FPS](https://github.com/porhe911/Common-FPS-for-PS5).
-- **[Swordpdf](https://github.com/Swordpdf)**, **[bsk193](https://github.com/bsk193)** e colaboradores — [ps5-fgng](https://github.com/Swordpdf/ps5-fgng) e ps5-mvfg (GPL-3.0), runtime do LSFG 4, formato dos pacotes e gerador.
+- **[Swordpdf](https://github.com/Swordpdf)**, **[bsk193](https://github.com/bsk193)** e colaboradores — [ps5-fgng](https://github.com/Swordpdf/ps5-fgng) e ps5-mvfg (GPL-3.0), runtime do LSFG 4, formato dos pacotes e gerador, e o método por trás do MOTION.
+- **newHeath** — pbz-fg, referência de geração de quadros com os dados de movimento do jogo.
 - **Mihawk-99** — libps5vk (GPL-3.0), driver Vulkan do PS5.
 - **BlackBearReloaded** — ps5-native-tool (GPL-3.0), vinculação de módulos.
 - **[windystrife](https://github.com/windystrife/ps5-vicefx)** — ps5-vicefx (GPL-3.0).
