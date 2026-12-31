@@ -1,1 +1,82 @@
+name: Bug report / Relato de problema
+description: Report an issue with CrimsonFX
 
+body:
+  - type: input
+    id: version
+    attributes:
+      label: CrimsonFX version / Versão
+      placeholder: "07"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: console
+    attributes:
+      label: Console model / Modelo
+      options:
+        - PS5 Base
+        - PS5 Slim
+        - PS5 Pro
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+      placeholder: "12.40"
+    validations:
+      required: true
+
+  - type: input
+    id: game
+    attributes:
+      label: Game version / Versão do jogo
+      placeholder: "PPSA25286 / 01.000.568"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: resolution
+    attributes:
+      label: Resolution / Resolução
+      options:
+        - 1080p
+        - 1440p
+        - 4K
+    validations:
+      required: true
+
+  - type: dropdown
+    id: generator
+    attributes:
+      label: Frame Generation
+      options:
+        - OFF
+        - FSR 3.1 FG
+        - LSFG 4
+    validations:
+      required: true
+
+  - type: dropdown
+    id: hdr
+    attributes:
+      label: Display mode / Modo de exibição
+      options:
+        - HDR
+        - SDR
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem description / Descrição do problema
+      description: Describe the issue and steps to reproduce it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report / Relatório
+      description: Attach reviewed logs without personal information or proprietary files.
