@@ -24,6 +24,7 @@
  *      so zero GPU work is inserted while PS5 enters/remains in Rest Mode.
  */
 
+#include "gpu/cfx_motion.h"
 #include "gpu_internal.h"
 #include "flip_pacer.h"
 #include "ps5vk/ps5vk_opti.h"
@@ -1441,7 +1442,10 @@ int opti_gpu_worker_tick(OptiGpuPipeline        *pipe,
      * (OPTI_ADAPTER_PROFILE). On unprofiled/generic adapters (dcb_probe, ue_cvar, fsr2_sigscan,
      * pssr_got), auto-fallback cleanly to standalone swapchain OF-FG (OPTI_FG_FSR3) while
      * preserving OPTI_ADAPTER_NONE for standalone/unit-test callers! */
-    if (cfg.fg_mode == (uint32_t)OPTI_FG_MOTION) {
+    if (cfg.fg_mode != (uint32_t)OPTI_FG_MOTION) cfx_motion_off();
+    if (cfg.fg_mode == (uint32_t)OPTI_FG_MOTION && cfx_motion_bound()) {
+        pipe->fg_motion_fallback_logged = 0u;      /* CrimsonFX: os dados vem de cfx_motion */
+    } else if (cfg.fg_mode == (uint32_t)OPTI_FG_MOTION) {
         uint32_t cur_ad = __atomic_load_n(&pipe->active_adapter_kind, __ATOMIC_ACQUIRE);
         if (cur_ad == (uint32_t)OPTI_ADAPTER_NONE && have_pub) {
             cur_ad = pub_in.adapter_kind;
@@ -2044,16 +2048,21 @@ prepare_swap_fg:
                                                 disp_hz >= 100u);
             const uint32_t       eff_mult    = want_x3 ? (uint32_t)OPTI_FG_MULT_X3 : (uint32_t)OPTI_FG_MULT_X2;
             OptiConfig           fg_cfg      = cfg;
+            const int            cfx_mv      = pipe->fg_mode == (uint32_t)OPTI_FG_MOTION && cfx_motion_bound();
+            const int            mv_go       = cfx_mv && opti_gpu_fg_motion_prepare(pipe->fg_state);
+            const OptiFrameInputs *fin       = cfx_mv ? !mv_go ? NULL : cfx_motion_poll((CfxMotionAlloc)pipe->flip_pacer->ops.dmem_alloc,
+                                                                        pipe->flip_pacer->ops.ctx, rt_now_ns(pipe))
+                                                      : (have_pub ? &pub_in : NULL);
             const int            of_decoupled = (pipe->fg_mode == (uint32_t)OPTI_FG_FSR3 || is_lsfg ||
-                                                 !have_pub || !pub_in.motion_vectors.valid) ? 1 : 0;
-            const OptiGfx10Desc *mv_ptr      = (!of_decoupled && have_pub) ? &pub_in.motion_vectors : NULL;
-            const OptiGfx10Desc *dep_ptr     = (!of_decoupled && have_pub) ? &pub_in.depth : NULL;
+                                                 !fin || !fin->motion_vectors.valid) ? 1 : 0;
+            const OptiGfx10Desc *mv_ptr      = !of_decoupled ? &fin->motion_vectors : NULL;
+            const OptiGfx10Desc *dep_ptr     = !of_decoupled ? &fin->depth : NULL;
             uint32_t             fg_cfg_hash;
 
             fg_cfg.fg_multiplier = eff_mult;
             opti_gpu_fg_osd_tick(pipe->fg_state, &fg_cfg, swap_w, swap_h);
             fg_cfg_hash = opti_gpu_fg_compute_cfg_hash(
-                (!of_decoupled && have_pub) ? &pub_in : NULL, &fg_cfg, swap_hdr);
+                !of_decoupled ? fin : NULL, &fg_cfg, swap_hdr);
 
             if (pipe->fg_multiplier != eff_mult) {
                 pipe->fg_multiplier = eff_mult;
@@ -2212,14 +2221,14 @@ prepare_swap_fg:
                                     out_idx0 = rot;
                                 }
                                 out0 = &sc_descs[out_idx0];
-                                if (is_lsfg && !fg_cfg.cfx_osd) {   /* CrimsonFX: copia do real so com as metricas */
+                                if (is_lsfg && (!fg_cfg.cfx_osd || sc_count < OPTI_FLIP_SCANOUT_COUNT)) {   /* CrimsonFX: copia do real so com as metricas e 6 imagens */
                                     out_real = NULL;
                                     real_idx = -1;
                                 }
 
                                 n = opti_gpu_fg_prepare_swapchain_block_ex2(
                                     pipe->fg_state,
-                                    have_pub ? &pub_in : NULL,
+                                    fin,
                                     &fg_cfg,
                                     fg_slot,
                                     &swap_descs[prev],
@@ -2316,19 +2325,6 @@ prepare_swap_fg:
                                  (unsigned)swap_w, (unsigned)swap_h);
                         set_preserved_frames_reason(pipe->last_degradation_reason,
                                                     sizeof(pipe->last_degradation_reason), mismatch);
-                    }
-                    if (fg_cfg.fg_hud_protect != 0u) {
-                        if (!pipe->lsfg_hud_logged) {
-                            pipe->lsfg_hud_logged = 1u;
-                            opti_core_logf((uint8_t)OPTI_LOG_WARN, "lsfg4",
-                                           "HUD Protection is not supported by the verified LSFG 4 graph pack "
-                                           "(no UI masks); setting is preserved for other generators");
-                        }
-                        if (pipe->last_degradation_reason[0] == '\0') {
-                            snprintf(pipe->last_degradation_reason,
-                                     sizeof(pipe->last_degradation_reason),
-                                     "LSFG 4: HUD Protection unsupported by verified pack");
-                        }
                     }
                 }
             }

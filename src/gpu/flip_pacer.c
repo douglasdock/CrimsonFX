@@ -8,6 +8,7 @@
  * and zero-CPU-copy GPU scanout target descriptors.
  */
 
+#include "gpu/cfx_motion.h"
 #include "flip_pacer.h"
 #include "core/acs_compat.h"
 #include "gy06_capture.h"
@@ -6172,7 +6173,7 @@ static int pacer_try_stage_swap_fg_append(OptiFlipPacer *p,
  * MVs -> bypass FG so native crisp UI frames present cleanly and auto-resume on 3D! */
 static int pacer_check_menu_bypass_rt(OptiFlipPacer *p) {
     const uint32_t fg_mode = __atomic_load_n(&p->swap_fg_built_mode, __ATOMIC_ACQUIRE);
-    const uint64_t cur_3d  = __atomic_load_n(&p->scene_3d_seq, __ATOMIC_ACQUIRE);
+    const uint64_t cur_3d  = cfx_motion_bound() ? cfx_motion_seq() : __atomic_load_n(&p->scene_3d_seq, __ATOMIC_ACQUIRE);
     uint64_t       last_3d;
     uint32_t       stale;
     /* Standalone swapchain Optical-Flow FG (OPTI_FG_FSR3) computes fresh flow on

@@ -499,6 +499,11 @@ typedef struct OptiFgState {
     OptiVkComputePipe pipe_edge;           /* FSR 3.1 com polimento das bordas, criado ao ligar */
     uint64_t          set_edge;
     uint8_t           edge_tried;
+    OptiVkComputePipe mv_pipe[6];          /* MOTION da 11 (metodo do ps5-mvfg): preparar, chaves, vetores, buracos, textos, imagem */
+    uint64_t          mv_set[6];
+    OptiVkBuffer      mv_buf[6];           /* retrato novo, retrato antigo, vetores alargados, chaves, campo, contagem dos textos */
+    uint32_t          mv_cells;            /* pontos do render que cabem */
+    uint8_t           mv_pipes, mv_bufs;   /* 0 = ainda nao, 1 = pronto, 2 = nao deu */
     uint8_t           osd_tried;
     uint32_t          osd_at;              /* inicio do painel no ultimo bloco do LSFG 4 */
     CfxOsd           *osd;
@@ -590,6 +595,12 @@ static void fg_destroy_vk(OptiFgState *st) {
     opti_vk_destroy_compute_pipe(st->vk, &st->pipe_of_search);
     opti_vk_destroy_compute_pipe(st->vk, &st->pipe_of_filter);
     opti_vk_destroy_compute_pipe(st->vk, &st->pipe_edge);
+    for (i = 0u; i < 6u; ++i) {
+        opti_vk_destroy_compute_pipe(st->vk, &st->mv_pipe[i]);
+        opti_vk_destroy_buffer(st->vk, &st->mv_buf[i]);
+        st->mv_set[i] = 0u;
+    }
+    st->mv_pipes = st->mv_bufs = 0u;
     opti_vk_destroy_compute_pipe(st->vk, &st->pipe_fsr3_interp);
     opti_vk_destroy_compute_pipe(st->vk, &st->pipe_motion);
     opti_vk_destroy_compute_pipe(st->vk, &st->pipe_blit);
@@ -874,6 +885,79 @@ static int fg_ensure_edge(OptiFgState *st) {
     }
     opti_core_logf((uint8_t)OPTI_LOG_INFO, "fg", "edge polish ready");
     return 1;
+}
+
+/* CrimsonFX 11: MOTION pelo metodo do ps5-mvfg / FGNG (Sword, GPL-3.0). Se algo faltar, fica o MOTION comum.
+ * T = textura lida, B = area de dados, O = imagem escrita. */
+static const char *const k_mv_name[6] = {"opti_cfx_mv_prep", "opti_cfx_mv_key", "opti_cfx_mv_put", "opti_cfx_mv_fill", "opti_cfx_mv_hud", "opti_cfx_mv_out"};
+static const char *const k_mv_bind[6] = {"TTBBBB", "BB", "BBB", "BBB", "TTBBB", "TTBBBBBO"};
+static const uint8_t     k_mv_what[6][8] = {{2, 3, 0, 1, 2, 3}, {2, 3}, {2, 3, 4}, {1, 3, 4}, {0, 1, 0, 1, 5}, {0, 1, 0, 1, 3, 4, 5, 0}};
+static uint32_t mv_kind(char c) {
+    return (uint32_t)(c == 'T' ? OPTI_VK_BIND_SAMPLED_IMAGE : c == 'O' ? OPTI_VK_BIND_STORAGE_IMAGE : OPTI_VK_BIND_STORAGE_BUFFER);
+}
+/* Chamado antes de a copia dos dados do jogo comecar: 1 = ja tentou, pode seguir */
+int opti_gpu_fg_motion_prepare(void *fg_state) {
+    OptiFgState *st = (OptiFgState *)fg_state;
+    uint32_t     p, i;
+    if (!st || !st->vk || !st->real_vk_ready) return 0;
+    if (st->mv_pipes) return 1;
+    st->mv_pipes = 2u;
+    for (p = 0u; p < 6u; ++p) {
+        OptiVkBindingDesc bind[8];
+        const uint32_t   *spv = NULL;
+        size_t            n = 0u;
+        const uint32_t    nb = (uint32_t)strlen(k_mv_bind[p]);
+        for (i = 0u; i < nb; ++i) { bind[i].binding = i; bind[i].kind = mv_kind(k_mv_bind[p][i]); }
+        opti_core_logf((uint8_t)OPTI_LOG_INFO, "fg", "preparing MOTION %u of 6", p + 1u);   /* se fechar aqui, o registro diz o passo */
+        if (!find_fg_spv(k_mv_name[p], &spv, &n) ||
+            opti_vk_create_compute_pipe(st->vk, spv, n, bind, nb, 32u, &st->mv_pipe[p]) != 0) {
+            opti_core_logf((uint8_t)OPTI_LOG_WARN, "fg", "MOTION could not be prepared; using the plain one");
+            return 1;
+        }
+    }
+    st->mv_pipes = 1u;
+    opti_core_logf((uint8_t)OPTI_LOG_INFO, "fg", "MOTION ready");
+    return 1;
+}
+static int fg_ensure_mv(OptiFgState *st, uint32_t cells) {
+    static const uint8_t words[6] = {2u, 2u, 2u, 1u, 2u, 1u};
+    uint32_t p, i;
+    if (!opti_gpu_fg_motion_prepare(st) || st->mv_pipes != 1u || !st->gen_out_ready) return 0;
+    if (st->mv_bufs) return st->mv_bufs == 1u && cells <= st->mv_cells;
+    st->mv_bufs = 2u;
+    st->mv_cells = cells > 1920u * 1088u ? cells : 1920u * 1088u;
+    for (i = 0u; i < 6u; ++i)
+        if (opti_vk_create_buffer_ex(st->vk, (uint64_t)(i == 5u ? st->width * st->height : st->mv_cells) * words[i] * 4u, 0, 1, 0, &st->mv_buf[i]) != 0) goto no;
+    for (p = 0u; p < 6u; ++p) {
+        OptiVkDescWrite w[8];
+        const uint32_t  nb = (uint32_t)strlen(k_mv_bind[p]);
+        memset(w, 0, sizeof(w));
+        for (i = 0u; i < nb; ++i) {
+            const char c = k_mv_bind[p][i];
+            w[i].binding = i;
+            w[i].kind = mv_kind(c);
+            if (c == 'B') { w[i].buf = &st->mv_buf[k_mv_what[p][i]]; w[i].buf_range = w[i].buf->size_bytes; }
+            else w[i].img = c == 'T' ? &st->raw_imgs[k_mv_what[p][i]] : &st->gen_out_img;
+        }
+        if (opti_vk_alloc_and_update_set(st->vk, st->desc_pool, &st->mv_pipe[p], w, nb, &st->mv_set[p]) != 0) goto no;
+    }
+    st->mv_bufs = 1u;
+    return 1;
+no:
+    opti_core_logf((uint8_t)OPTI_LOG_WARN, "fg", "no memory for MOTION; using the plain one");
+    return 0;
+}
+/* raw_imgs 0..3 (quadro antigo, novo, movimento, profundidade) -> gen_out_img */
+static void fg_record_mv(OptiFgState *st, void *cb, const OptiFgMotionPushConst *m) {
+    struct { uint32_t out, rnd, flags; float t, sx, sy, near_, pad; } pc = {
+        m->out_wh, m->mv_wh, m->flags, m->t, m->mv_scale_x, m->mv_scale_y, 0.2f, 0.0f};
+    const uint32_t rw = ((m->mv_wh & 0xFFFFu) + 7u) / 8u, rh = ((m->mv_wh >> 16) + 7u) / 8u;
+    const uint32_t ow = ((m->out_wh & 0xFFFFu) + 7u) / 8u, oh = ((m->out_wh >> 16) + 7u) / 8u;
+    uint32_t p;
+    for (p = 0u; p < 6u; ++p) {
+        if (p) opti_vk_cmd_compute_barrier(st->vk, cb);
+        opti_vk_cmd_dispatch(st->vk, cb, &st->mv_pipe[p], st->mv_set[p], &pc, (uint32_t)sizeof(pc), p >= 4u ? ow : rw, p >= 4u ? oh : rh, 1u);
+    }
 }
 
 /* CrimsonFX: metricas na TV. Chamado so pela thread de trabalho, com ou sem bloco novo. */
@@ -1327,9 +1411,11 @@ static uint32_t fg_lsfg_prepare_swapchain_block(OptiFgState           *st,
     }
     __atomic_fetch_add(&st->real_dispatches, 1u, __ATOMIC_RELAXED);
     {   /* o quadro real vai para uma copia nossa com o painel; o do jogo continua limpo para o proximo quadro do grafo */
-        const int      own  = adds > 0u && out_real_desc && out_real_desc->valid;
-        const uint32_t tail = !own ? 0u : fg_osd_tail(st, cfg, out_scanout_desc0, adds > 1u ? out_scanout_desc1 : NULL,
-                                                      out_real_desc, cur_swap_desc, swap_w, swap_h, swap_hdr,
+        /* Em 4K so ha 4 imagens: a copia faria o gerador esperar e pular quadros (o painel piscava). Ali o painel vai direto
+         * na imagem do jogo, depois do grafo. */
+        const int      own  = out_real_desc && out_real_desc->valid;
+        const uint32_t tail = adds == 0u ? 0u : fg_osd_tail(st, cfg, out_scanout_desc0, adds > 1u ? out_scanout_desc1 : NULL,
+                                                      own ? out_real_desc : cur_swap_desc, own ? cur_swap_desc : NULL, swap_w, swap_h, swap_hdr,
                                                       dst_words + words, max_words - words);
         st->osd_at = tail ? words : 0u;
         words += tail;
@@ -1393,7 +1479,7 @@ uint32_t opti_gpu_fg_prepare_swapchain_block_ex2(void                  *fg_state
         const uint32_t dh         = (swap_h > 0u) ? swap_h : oh;
         const int      use_of      = (want_of && st->of_ready) ? 1 : 0;
         const int      direct_fsr3 = (use_of && st->fsr3_interp_ready) ? 1 : 0;
-        const int      edge       = (direct_fsr3 && cfg->cfx_edge && fg_ensure_edge(st)) ? 1 : 0;
+        const int      edge       = (direct_fsr3 && cfg->cfx_edge && cfg->fg_mode == (uint32_t)OPTI_FG_FSR3 && fg_ensure_edge(st)) ? 1 : 0;
         uint32_t      *mk;
         uint32_t       dispatches  = 0u;
         uint32_t       sub;
@@ -1437,6 +1523,7 @@ uint32_t opti_gpu_fg_prepare_swapchain_block_ex2(void                  *fg_state
                                             swap_hdr, sub, sub_count, 0);
                 opti_gpu_fg_apply_fsr3_interp_pc(&pc_mot);
                 fg_apply_gta_flags(&pc_mot, st, cfg);
+                if (edge) pc_mot.flags |= 1u;           /* polir as bordas inclui proteger textos e barras */
                 opti_vk_cmd_dispatch(st->vk, cb, edge ? &st->pipe_edge : &st->pipe_fsr3_interp,
                                      edge ? st->set_edge : st->set_swap_fsr3_interp,
                                      &pc_mot, (uint32_t)sizeof(pc_mot),
@@ -1464,10 +1551,15 @@ uint32_t opti_gpu_fg_prepare_swapchain_block_ex2(void                  *fg_state
                 opti_gpu_fg_apply_of_motion_pc(&pc_mot);
             }
             fg_apply_gta_flags(&pc_mot, st, cfg);
-            opti_vk_cmd_dispatch(st->vk, cb, &st->pipe_motion,
-                                 use_of ? st->set_swap_motion_of : st->set_swap_motion,
-                                 &pc_mot, (uint32_t)sizeof(pc_mot),
-                                 (ow + 7u) / 8u, (oh + 7u) / 8u, 1u);
+            if (!use_of && pc_mot.mv_wh == pc_mot.dep_wh &&
+                fg_ensure_mv(st, (pc_mot.mv_wh & 0xFFFFu) * (pc_mot.mv_wh >> 16))) {
+                fg_record_mv(st, cb, &pc_mot);
+            } else {
+                opti_vk_cmd_dispatch(st->vk, cb, &st->pipe_motion,
+                                     use_of ? st->set_swap_motion_of : st->set_swap_motion,
+                                     &pc_mot, (uint32_t)sizeof(pc_mot),
+                                     (ow + 7u) / 8u, (oh + 7u) / 8u, 1u);
+            }
             dispatches++;
 
             /* Immediately release all input raw views BEFORE binding scanout target! */

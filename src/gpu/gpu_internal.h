@@ -417,7 +417,6 @@ typedef struct OptiGpuPipeline {
     uint32_t          lsfg_last_order_gen;
     uint32_t          lsfg_last_cfg_hash;
     uint8_t           lsfg_last_hdr;
-    uint8_t           lsfg_hud_logged;
     uint8_t           lsfg_budget_cache_armed;
     uint8_t           _pad_lsfg2;
     uint32_t          lsfg_budget_cfg_gen;
@@ -602,6 +601,7 @@ uint32_t opti_gpu_fg_prepare_swapchain_block_ex2(void                  *fg_state
 int      opti_gpu_fg_lsfg_begin_frame(void *fg_state, uint64_t token, int restart,
                                       uint8_t swap_hdr, uint32_t multiplier);
 void     opti_gpu_fg_lsfg_abort_frame(void *fg_state);
+int      opti_gpu_fg_motion_prepare(void *fg_state);   /* CrimsonFX */
 void     opti_gpu_fg_osd_tick(void *fg_state, const OptiConfig *cfg, uint32_t w, uint32_t h);   /* CrimsonFX */
 uint32_t opti_gpu_fg_osd_at(const void *state);
 void     opti_gpu_fg_status_text(const void *state, char *buf, size_t cap);
