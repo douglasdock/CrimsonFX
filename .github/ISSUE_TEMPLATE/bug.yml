@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: CrimsonFX version / Versão
-      placeholder: "07"
+      placeholder: "08.1"
     validations:
       required: true
 
@@ -33,7 +33,7 @@ body:
     id: game
     attributes:
       label: Game version / Versão do jogo
-      placeholder: "PPSA25286 / 01.000.568"
+      placeholder: "PPSA25286 / 01.000.828"
     validations:
       required: true
 
