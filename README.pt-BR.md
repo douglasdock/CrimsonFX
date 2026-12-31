@@ -1,7 +1,5 @@
-<h1 align="center">CrimsonFX</h1>
-
 <p align="center">
-  <strong>Maior resolução de saída e geração de quadros para Crimson Desert Enhanced no PS5</strong>
+  <img src="docs/img/banner.png" alt="CrimsonFX — resolução 1440p, 4K e geração de quadros para Crimson Desert no PS5" width="100%">
 </p>
 
 <p align="center">
