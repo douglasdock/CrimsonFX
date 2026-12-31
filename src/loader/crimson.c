@@ -12,6 +12,7 @@ enum { NOTE_NONE, NOTE_CLEANED, NOTE_TIMEOUT, NOTE_FAILED, NOTE_OFF };
 static struct {
     int state, target, gate, pid, note, okn, okp, bad, plan, told;   /* plan: escolhida antes da hora, entra no Equilibrado */
     uint64_t next, settle, deadline, base;
+    const struct game *game;
     struct view v;
 } g;
 static volatile int g_want = -1, p_locked, p_plan;
@@ -82,7 +83,7 @@ static void choose(const struct io *o, int to, uint64_t now) {
 }
 
 int opti_crimson_tick(const OptiCrimsonOps *ops, int attached, uint64_t now) {
-    const struct io o = {rd, wr, alive, lg, g.base};
+    const struct io o = {rd, wr, alive, lg, g.base, g.game};
     const int had_gate = g.gate;
     g_ops = ops;
     if (!ops || now < g.next) return 0;
@@ -106,7 +107,13 @@ int opti_crimson_tick(const OptiCrimsonOps *ops, int attached, uint64_t now) {
     if (g.state == CR_LOADING && now >= g.settle && !g.base) {
         const int c = ops->check(g.pid, &g.base);
         if (c == 0) { g.base = 0; go(CR_WRONG); ops->say("this game version is not supported. Nothing was changed."); }
-        if (c != 1) g.base = 0;
+        if (c < 1 || c > NGAME) g.base = 0;
+        else {
+            char l[64];
+            g.game = &GAME[c - 1];
+            snprintf(l, sizeof l, "game version %s", g.game->ver);
+            ops->log(l);
+        }
         publish();
         return 0;                                 /* o.base so vale no proximo tick */
     }

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * CRIMSON-01: resolucao de saida do Crimson Desert (PPSA25286 01.000.568, PS5 Base) e a trava dos geradores.
+ * CRIMSON-01: resolucao de saida do Crimson Desert (PPSA25286 01.000.568 e 01.000.828, PS5 Base) e a trava dos geradores.
  * A maquina de estados e C puro, testada no PC; o acesso ao jogo fica em crimson_ps5.c. */
 #ifndef OPTI_CRIMSON_H
 #define OPTI_CRIMSON_H
@@ -24,7 +24,7 @@ typedef enum OptiCrimsonState {
 typedef struct OptiCrimsonOps {
     int  (*find)(void);                                        /* pid do Crimson rodando, ou 0 */
     int  (*alive)(int pid);
-    int  (*check)(int pid, uint64_t *base);                    /* 1 = versao certa, 0 = outra, -1 = ainda nao da para saber */
+    int  (*check)(int pid, uint64_t *base);                    /* 1.. = posicao da versao em GAME, 0 = outra, -1 = ainda nao da para saber */
     int  (*rd)(int pid, uint64_t va, void *dst, size_t n);
     int  (*wr)(int pid, uint64_t va, const uint8_t from[8], const uint8_t to[8]);
     void (*say)(const char *msg);

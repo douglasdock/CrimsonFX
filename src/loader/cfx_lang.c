@@ -24,7 +24,7 @@ const char *const cfx_text[][2] = {
     {"CrimsonFX: frame generation is off, the game left PERFORMANCE.", "CrimsonFX: gerador desligado, o jogo saiu do DESEMPENHO."},
     {"CrimsonFX is already open. This second copy was closed and nothing was changed.", "O CrimsonFX já está aberto. Esta segunda cópia foi fechada e nada foi alterado."},
     {"CrimsonFX: Prism5 is open. Close the game, turn Prism5 off and send CrimsonFX again.", "CrimsonFX: o Prism5 está aberto. Feche o jogo, desligue o Prism5 e envie o CrimsonFX de novo."},
-    {"CrimsonFX 07 (%s): waiting for the game... Page on port %u.", "CrimsonFX 07 (%s): esperando o jogo... Página na porta %u."},
+    {"CrimsonFX 08.1 (%s): waiting for the game... Page on port %u.", "CrimsonFX 08.1 (%s): esperando o jogo... Página na porta %u."},
     {"CrimsonFX is off. Send the ELF again to use it.", "CrimsonFX desligado. Envie a ELF de novo para usar."},
     {"CrimsonFX Web UI ready (port %u)", "Página do CrimsonFX pronta (porta %u)"},
     {"CrimsonFX GPU module active on %s (%s)", "Gerador do CrimsonFX ativo em %s (%s)"},

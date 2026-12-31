@@ -7,7 +7,10 @@
 #include "webui/http_server.h"
 #include "core/core_internal.h"
 
-static uint8_t mem[NBLOCK][8];
+static const struct game *G = &GAME[0];
+#define NBLOCK G->n
+#define BLOCK G->b
+static uint8_t mem[32][8];
 static struct view V;
 static int pid, ver = 1, fail_wr = -1, writes, says;
 static uint64_t now;
@@ -15,12 +18,12 @@ static uint64_t now;
 
 static int f_find(void) { return pid; }
 static int f_alive(int p) { return p == pid; }
-static int f_check(int p, uint64_t *b) { (void)p; *b = 0x400000; return ver; }
+static int f_check(int p, uint64_t *b) { (void)p; *b = 0x400000; return ver == 1 ? (int)(G - GAME) + 1 : ver; }
 static int f_rd(int p, uint64_t va, void *d, size_t n) {
     if (p != pid) return -1;
     va -= 0x400000;
     for (int i = 0; i < NBLOCK; i++) if (va == BLOCK[i].at) { CHECK(n == 8); memcpy(d, mem[i], 8); return 0; }
-    const void *s = va == DIMS ? (void *)&V.w : va == OUTW ? (void *)&V.ow : va == OUTH ? (void *)&V.oh : va == APPLIED ? (void *)&V.mode : va == HINT ? (void *)&V.hint : NULL;
+    const void *s = va == G->dims ? (void *)&V.w : va == G->outw ? (void *)&V.ow : va == G->outh ? (void *)&V.oh : va == G->applied ? (void *)&V.mode : va == G->hint ? (void *)&V.hint : NULL;
     CHECK(s); memcpy(d, s, n); return 0;
 }
 static int f_wr(int p, uint64_t va, const uint8_t a[8], const uint8_t b[8]) {
@@ -73,7 +76,7 @@ static int http(OptiWebUiServer *s, const char *m, const char *path, const char 
     return R.status;
 }
 
-int main(void) {
+static void machine(void) {
     (void)look; (void)apply;
     fresh();
     CHECK(opti_crimson_request(ORIG, 0, 0));
@@ -151,6 +154,10 @@ int main(void) {
         fail_wr = -1; if (n) { CHECK(opti_crimson_request(ORIG, 0, 0)); run(20000, 0); CHECK(I().state == CR_ERROR); }
     }
 
+}
+int main(void) {
+    for (G = GAME; G < GAME + NGAME; G++) machine();
+    G = &GAME[1];
     /* API */
     OptiSharedState *shm = opti_core_ipc_create();
     OptiWebUiOptions w;

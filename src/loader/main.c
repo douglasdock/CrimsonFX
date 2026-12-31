@@ -2555,7 +2555,7 @@ int main(int argc, char **argv) {
                            bind_str,
                            (unsigned)bound_port,
                            diet_label);
-            opti_loader_notify("CrimsonFX 07 (%s): waiting for the game... Page on port %u.",
+            opti_loader_notify("CrimsonFX 08.1 (%s): waiting for the game... Page on port %u.",
                                OPTI_VERSION_STR,
                                (unsigned)bound_port);
         } else {

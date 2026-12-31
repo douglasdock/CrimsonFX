@@ -18,5 +18,6 @@ by Douglas Fernandes da Silva. The original Prism5 documents are in `docs/prism5
 - New look for the page. Prism5 upscalers are not offered, because the game does the upscaling
 
 ## Versions
+- 08.1: support for game version 01.000.828, keeping 01.000.568. The version is now recognized from the game code
 - 07: first public version. One Apply button, clean source frame for LSFG 4 with TV metrics, clearer resolution steps
 - 01 to 06: private tests

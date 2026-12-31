@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="../../releases"><img src="https://img.shields.io/badge/Download-CrimsonFX%2007-E2463F" alt="Baixar CrimsonFX 07"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/Download-CrimsonFX%2008.1-E2463F" alt="Baixar CrimsonFX 08.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licen%C3%A7a-GPL--3.0--or--later-7D2129" alt="Licença GPL-3.0-or-later"></a>
   <a href="https://github.com/HSgod/Prism5"><img src="https://img.shields.io/badge/Baseado%20em-Prism5-5A1720" alt="Baseado no Prism5"></a>
   <a href="README.md"><img src="https://img.shields.io/badge/Read%20in-English-2A0B11" alt="Read in English"></a>
@@ -14,7 +14,7 @@
 Baseado no **[Prism5](https://github.com/HSgod/Prism5)**, de HSgod, o CrimsonFX concentra-se em um único jogo, reunindo controles de resolução, geração de quadros, refinamentos visuais e monitoramento de desempenho. É distribuído em um único arquivo ELF, com uma interface web própria e bilíngue.
 
 > [!WARNING]
-> **CrimsonFX 07 é a primeira versão alpha pública.** O projeto modifica o jogo em execução na memória e pode causar artefatos visuais, congelamentos ou travamentos do console. Salve seu progresso antes de testar. Trata-se de um projeto não oficial da comunidade, sem vínculo com a Sony ou a Pearl Abyss.
+> **CrimsonFX 08.1 é uma versão alpha pública.** O projeto modifica o jogo em execução na memória e pode causar artefatos visuais, congelamentos ou travamentos do console. Salve seu progresso antes de testar. Trata-se de um projeto não oficial da comunidade, sem vínculo com a Sony ou a Pearl Abyss.
 
 ## Funcionalidades
 
@@ -44,14 +44,14 @@ Nos testes sintéticos realizados em PC, simulando movimentos de câmera, o refi
 | Firmware | 12.40 |
 | Jogo | Crimson Desert Enhanced |
 | Title ID | PPSA25286 |
-| Versão do jogo | 01.000.568 |
+| Versão do jogo | 01.000.568 e 01.000.828 |
 | Tela | TV 4K de 60 Hz, em SDR e HDR |
 
 Outras versões do jogo e do firmware, PS5 Pro e telas de 120 Hz ainda não foram validados. Não há garantia de compatibilidade ou desempenho em configurações que não foram testadas.
 
 ## Guia rápido
 
-1. Reinicie o PS5. Baixe o `CrimsonFX_07.elf` em [Releases](../../releases) e envie-o com seu carregador de payloads existente. O jogo pode estar aberto ou fechado.
+1. Reinicie o PS5. Baixe o `CrimsonFX_08_1.elf` em [Releases](../../releases) e envie-o com seu carregador de payloads existente. O jogo pode estar aberto ou fechado.
 2. Na mesma rede local confiável, abra `http://IP-DO-PS5:8568`. Não exponha essa interface à internet pública.
 3. Selecione **1440p** ou **4K** e pressione **Aplicar**.
 4. Nas configurações gráficas do jogo, altere para **Equilibrado**, aguarde 5 segundos e depois altere para **Desempenho**.
@@ -126,8 +126,8 @@ No Linux ou WSL, dentro da pasta do repositório:
 
 ```bash
 make test
-bash scripts/build_crimsonfx07.sh --setup   # apenas na primeira vez
-bash scripts/build_crimsonfx07.sh
+bash scripts/build_crimsonfx08.sh --setup   # apenas na primeira vez
+bash scripts/build_crimsonfx08.sh
 ```
 
 Consulte [CHANGES.md](CHANGES.md) para um resumo das modificações realizadas em relação ao Prism5.
