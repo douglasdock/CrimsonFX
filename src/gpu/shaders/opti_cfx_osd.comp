@@ -1,0 +1,24 @@
+#version 450
+// SPDX-License-Identifier: GPL-3.0-or-later
+// CrimsonFX: metricas na TV. Grava so o retangulo do painel, opaco, no quadro ja pronto; nunca le a imagem.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+layout(set = 0, binding = 0, std430) readonly buffer Panel { uint d[]; } b;   // ver cfx_osd.c
+layout(set = 0, binding = 1, rgba8) uniform writeonly image2D rw_out;
+layout(push_constant) uniform Pc { uint out_wh; uint hdr; uint _p0; uint _p1; } pc;
+
+void main() {
+    ivec2 q = ivec2(gl_GlobalInvocationID.xy);
+    uint  h = 4u + (b.d[0] & 1u) * 8u;
+    ivec2 size = ivec2(int(b.d[h]), int(b.d[h + 1u]));
+    if (any(greaterThanEqual(q, size))) return;
+    ivec2 o = q + ivec2(int(b.d[h + 2u]), int(b.d[h + 3u]));
+    if (any(greaterThanEqual(o, ivec2(int(pc.out_wh & 0xFFFFu), int(pc.out_wh >> 16u))))) return;
+    uint  i = uint(q.y) * b.d[h + 5u] * 4u + uint(q.x);
+    float a = float((b.d[b.d[h + 4u] + (i >> 2u)] >> ((i & 3u) * 8u)) & 255u) * (1.0 / 255.0);
+    bool  hdr = pc.hdr != 0u;   // HDR10: valores ja em PQ
+    vec3  bg = hdr ? vec3(0.170, 0.110, 0.120) : vec3(0.095, 0.035, 0.045);
+    vec3  fg = hdr ? vec3(0.530, 0.520, 0.510) : vec3(0.950, 0.920, 0.900);
+    vec3  ac = hdr ? vec3(0.450, 0.260, 0.270) : vec3(0.800, 0.170, 0.200);
+    vec3  c  = q.x < int(b.d[h + 6u]) ? ac : mix(bg, fg, a);
+    imageStore(rw_out, o, vec4(c, 1.0));
+}
